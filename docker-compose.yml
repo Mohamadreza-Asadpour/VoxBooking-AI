@@ -1,0 +1,60 @@
+# VoxBooking AI — local stack: PostgreSQL + API (serves the frontend too).
+# Usage:
+#   docker compose up --build
+#   → API + static frontend: http://localhost:8000
+#   → API docs:              http://localhost:8000/docs
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: voxbooking
+      POSTGRES_PASSWORD: voxbooking_dev_password
+      POSTGRES_DB: voxbooking
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U voxbooking"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      VOXBOOKING_ENVIRONMENT: local
+      VOXBOOKING_DEBUG: "false"
+      VOXBOOKING_DATABASE_URL: postgresql+psycopg://voxbooking:voxbooking_dev_password@db:5432/voxbooking
+      VOXBOOKING_REDIS_URL: redis://redis:6379/0
+      VOXBOOKING_CORS_ORIGINS: http://localhost:8000,http://localhost:5500
+      VOXBOOKING_BUSINESS_NAME: VoxBooking AI Demo Restaurant
+      VOXBOOKING_BUSINESS_TIMEZONE: UTC
+      # Optional AI providers — leave empty to run honest Demo Mode:
+      VOXBOOKING_OPENAI_API_KEY: ""
+      VOXBOOKING_ELEVENLABS_API_KEY: ""
+      VOXBOOKING_LIVEKIT_URL: ""
+      VOXBOOKING_LIVEKIT_API_KEY: ""
+      VOXBOOKING_LIVEKIT_API_SECRET: ""
+    ports:
+      - "8000:8000"
+    # Demo sample data (optional): uncomment to seed realistic fixtures.
+    # command: sh -c "alembic upgrade head && python -m app.demo_seed && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+volumes:
+  pgdata:

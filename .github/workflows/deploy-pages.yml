@@ -1,0 +1,51 @@
+name: Deploy frontend to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Sanity-check frontend assets
+        run: |
+          test -f frontend/index.html
+          test -f frontend/assets/css/base.css
+          test -f frontend/assets/js/config.js
+          test -f frontend/404.html
+          echo "frontend assets present"
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      # Only the static frontend is published — the Python backend is never
+      # deployed to GitHub Pages (see render.yaml / Dockerfile for the API).
+      - name: Upload static site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

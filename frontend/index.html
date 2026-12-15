@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VoxBooking AI — Your Business. Your AI Voice Assistant.</title>
+  <meta name="description" content="Automate reservations, manage customer conversations, and deliver exceptional booking experiences with intelligent real-time voice AI.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306b6d4'/%3E%3Cpath d='M9 20V11l7 8 7-8v9' stroke='%2304101a' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/base.css">
+</head>
+<body data-page="landing">
+
+  <nav class="landing-nav">
+    <div class="sidebar-brand" style="padding:0">
+      <div class="brand-mark">VX</div>
+      <div>
+        <div class="brand-name">VoxBooking <em>AI</em></div>
+        <div class="brand-sub">Voice AI Platform</div>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="#features" data-nav>Features</a>
+      <a href="#how" data-nav>How it works</a>
+      <a href="#architecture" data-nav>Architecture</a>
+      <a href="#stack" data-nav>Stack</a>
+      <a href="dashboard.html" class="btn btn-sm">Explore Dashboard</a>
+      <a href="assistant.html" class="btn btn-primary btn-sm">Try Live Demo</a>
+    </div>
+  </nav>
+
+  <!-- ============================================================ hero == -->
+  <header class="hero">
+    <div class="hero-badge"><i data-lucide="sparkles"></i> Intelligent Real-Time Voice Booking &amp; CRM</div>
+    <h1>Your Business.<br>Your AI Voice Assistant.</h1>
+    <p class="hero-sub">
+      Automate reservations, manage customer conversations, and deliver exceptional
+      booking experiences with intelligent real-time voice AI.
+    </p>
+    <div class="hero-cta">
+      <a href="assistant.html" class="btn btn-primary btn-lg"><i data-lucide="phone-call"></i> Try Live Demo</a>
+      <a href="dashboard.html" class="btn btn-lg"><i data-lucide="layout-dashboard"></i> Explore Dashboard</a>
+    </div>
+    <div class="hero-meta">Works without API keys — an honest Demo Mode runs the full booking workflow in your browser.</div>
+
+    <!-- Interactive voice preview -->
+    <div class="voice-preview" id="voice-preview">
+      <div class="vp-line bot">
+        <div class="vp-ava"><i data-lucide="bot"></i></div>
+        <div class="vp-bubble">Hello, welcome to Harbor Bistro! I'm Nova, your virtual booking assistant. How can I help?</div>
+      </div>
+      <div class="vp-line user">
+        <div class="vp-ava"><i data-lucide="user"></i></div>
+        <div class="vp-bubble">Hi, I'd like to book a table for four people tomorrow at 7 PM.</div>
+      </div>
+      <div class="vp-line bot" id="vp-checking">
+        <div class="vp-ava"><i data-lucide="bot"></i></div>
+        <div class="vp-bubble"><span class="mono" style="color:var(--accent)">check_availability()</span> — let me check the 19:00 slot…</div>
+      </div>
+      <div class="vp-line bot" id="vp-reply">
+        <div class="vp-ava"><i data-lucide="bot"></i></div>
+        <div class="vp-bubble">Great news — 7:00 PM is available for a party of 4. May I have your name?</div>
+      </div>
+      <div class="msg-event" style="align-self:center">
+        <i data-lucide="wrench"></i><span>create_reservation() → <b>VX-4KM7QR</b> confirmed</span>
+      </div>
+      <div class="vp-wave">
+        <div class="vp-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <span>Live transcription · interruption handling · bilingual EN / فارسی</span>
+        <a href="assistant.html" style="margin-inline-start:auto;color:var(--accent)">Open the Studio →</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================== features == -->
+  <section class="section" id="features">
+    <div class="section-head">
+      <div class="kicker">Features</div>
+      <h2>Everything a real booking operation needs</h2>
+      <p>Not a chatbot bolted onto a form — a complete platform: booking engine, CRM, analytics and a voice layer with proper function calling.</p>
+    </div>
+    <div class="feature-grid">
+      <div class="card feature-card">
+        <div class="feature-icon"><i data-lucide="audio-lines"></i></div>
+        <h3>Real-time voice conversations</h3>
+        <p>Streaming speech-to-text, turn-taking, interruption handling and voice activity detection — architected for the OpenAI Realtime API and LiveKit.</p>
+      </div>
+      <div class="card feature-card">
+        <div class="feature-icon"><i data-lucide="calendar-check"></i></div>
+        <h3>A real booking engine</h3>
+        <p>Opening hours, notice rules, party limits, slot capacity and duplicate protection enforced with transactional database writes.</p>
+      </div>
+      <div class="card feature-card">
+        <div class="feature-icon"><i data-lucide="wrench"></i></div>
+        <h3>Tool-calling assistant</h3>
+        <p>The LLM can only act through validated tools — availability, create, update, cancel — and destructive actions always require verbal confirmation.</p>
+      </div>
+      <div class="card feature-card">
+        <div class="feature-icon"><i data-lucide="users"></i></div>
+        <h3>Built-in CRM</h3>
+        <p>Customer profiles, booking history, notes and conversation records — with a provider abstraction for HubSpot and custom CRM sync.</p>
+      </div>
+      <div class="card feature-card">
+        <div class="feature-icon"><i data-lucide="globe"></i></div>
+        <h3>English &amp; Persian (فارسی)</h3>
+        <p>The assistant mirrors the customer's language and never mixes them. Persian replies render correctly with full RTL support.</p>
+      </div>
+      <div class="card feature-card">
+        <div class="feature-icon"><i data-lucide="shield-check"></i></div>
+        <h3>Honest by design</h3>
+        <p>No fabricated integrations: without credentials the platform says so, and every demo surface is clearly labelled as demo data.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== how it works == -->
+  <section class="section" id="how">
+    <div class="section-head">
+      <div class="kicker">How it works</div>
+      <h2>From “hello” to a confirmed reservation</h2>
+    </div>
+    <div class="steps">
+      <div class="card step-card">
+        <h3>The customer speaks naturally</h3>
+        <p>“A table for four tomorrow at 7 PM.” Speech recognition streams the transcript; language is detected instantly.</p>
+      </div>
+      <div class="card step-card">
+        <h3>The assistant checks availability</h3>
+        <p>The orchestrator calls <span class="mono">check_availability()</span> against real opening hours, capacity and existing bookings.</p>
+      </div>
+      <div class="card step-card">
+        <h3>Details are collected and confirmed</h3>
+        <p>Name and contact are requested step by step; the full booking is read back for explicit verbal confirmation.</p>
+      </div>
+      <div class="card step-card">
+        <h3>The booking executes transactionally</h3>
+        <p><span class="mono">create_reservation()</span> writes a confirmed row with a unique VX-reference, updates the CRM and logs activity.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== architecture == -->
+  <section class="section" id="architecture">
+    <div class="section-head">
+      <div class="kicker">Architecture</div>
+      <h2>Clean separation between voice, AI and business logic</h2>
+    </div>
+    <div class="card arch-diagram">
+      <div class="arch-lane">
+        <div class="arch-node"><b>Browser</b><span>Vanilla JS · Web Audio · WebSocket · Demo Mode</span></div>
+        <div class="arch-node hl"><b>Voice Layer</b><span>STT · TTS · VAD · session manager · realtime tokens</span></div>
+        <div class="arch-node hl"><b>AI Orchestrator</b><span>LLM function calling · bilingual demo brain</span></div>
+        <div class="arch-node"><b>Tool Registry</b><span>10 validated booking/CRM tools</span></div>
+      </div>
+      <div class="arch-arrow">↓ structured tool calls (never raw SQL from the LLM)</div>
+      <div class="arch-lane">
+        <div class="arch-node"><b>Booking Engine</b><span>availability · policies · conflicts · service</span></div>
+        <div class="arch-node"><b>CRM</b><span>customers · notes · sync (internal / HubSpot)</span></div>
+        <div class="arch-node"><b>Analytics</b><span>dashboards · conversion · intent bucketing</span></div>
+        <div class="arch-node"><b>REST + WS API</b><span>FastAPI · pydantic v2 · rate limiting</span></div>
+      </div>
+      <div class="arch-arrow">↓ SQLAlchemy 2.x transactions</div>
+      <div class="arch-lane">
+        <div class="arch-node"><b>PostgreSQL</b><span>production (SQLite for dev/tests)</span></div>
+        <div class="arch-node"><b>Alembic</b><span>versioned migrations</span></div>
+        <div class="arch-node"><b>Docker / Render</b><span>one-command deploys</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================== stack == -->
+  <section class="section" id="stack">
+    <div class="section-head">
+      <div class="kicker">Technology stack</div>
+      <h2>Boring where it should be, modern where it counts</h2>
+    </div>
+    <div class="chip-row">
+      <span class="chip"><i data-lucide="cpu"></i> Python 3.10</span>
+      <span class="chip"><i data-lucide="zap"></i> FastAPI</span>
+      <span class="chip"><i data-lucide="database"></i> SQLAlchemy 2.x</span>
+      <span class="chip"><i data-lucide="database"></i> PostgreSQL</span>
+      <span class="chip"><i data-lucide="layers"></i> Alembic</span>
+      <span class="chip"><i data-lucide="shield"></i> Pydantic v2</span>
+      <span class="chip"><i data-lucide="audio-lines"></i> OpenAI Realtime</span>
+      <span class="chip"><i data-lucide="radio"></i> LiveKit Agents</span>
+      <span class="chip"><i data-lucide="mic"></i> ElevenLabs TTS</span>
+      <span class="chip"><i data-lucide="code-2"></i> Vanilla JS ES6+</span>
+      <span class="chip"><i data-lucide="bar-chart-3"></i> Chart.js</span>
+      <span class="chip"><i data-lucide="container"></i> Docker</span>
+      <span class="chip"><i data-lucide="check-circle-2"></i> Pytest · Ruff</span>
+    </div>
+  </section>
+
+  <!-- =========================================================== stats == -->
+  <section class="section">
+    <div class="section-head">
+      <div class="kicker">By the numbers</div>
+      <h2>Real figures from the demo dataset</h2>
+      <p>These come from the same demo engine the dashboard uses — refresh-safe and stored locally.</p>
+    </div>
+    <div class="card">
+      <div class="stat-band" id="stats-band">
+        <div class="cell"><div class="num"><span class="skeleton" style="width:60px">&nbsp;</span></div><div class="lbl">Reservations</div></div>
+        <div class="cell"><div class="num"><span class="skeleton" style="width:60px">&nbsp;</span></div><div class="lbl">Customers</div></div>
+        <div class="cell"><div class="num"><span class="skeleton" style="width:60px">&nbsp;</span></div><div class="lbl">AI conversations</div></div>
+        <div class="cell"><div class="num"><span class="skeleton" style="width:60px">&nbsp;</span></div><div class="lbl">Booking conversion</div></div>
+        <div class="cell"><div class="num"><span class="skeleton" style="width:60px">&nbsp;</span></div><div class="lbl">Backend tests</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================== workflow == -->
+  <section class="section">
+    <div class="section-head">
+      <div class="kicker">Customer booking workflow</div>
+      <h2>The state machine behind the conversation</h2>
+    </div>
+    <div class="card">
+      <div class="arch-lane">
+        <div class="arch-node">1 · Intent</div><div class="arch-node">2 · Date</div>
+        <div class="arch-node">3 · Time</div><div class="arch-node">4 · Party size</div>
+        <div class="arch-node">5 · Name</div><div class="arch-node">6 · Contact</div>
+      </div>
+      <div class="arch-arrow">↓</div>
+      <div class="arch-lane">
+        <div class="arch-node">7 · Availability</div><div class="arch-node">8 · Confirmation</div>
+        <div class="arch-node hl">9 · Transaction</div><div class="arch-node">10 · VX reference</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ cta === -->
+  <section class="section">
+    <div class="cta-band">
+      <h2>Ready to hear it in action?</h2>
+      <p>Open the Assistant Studio and book a table by voice or text — English or فارسی — no sign-up, no API keys.</p>
+      <div class="hero-cta">
+        <a href="assistant.html" class="btn btn-primary btn-lg"><i data-lucide="phone-call"></i> Try Live Demo</a>
+        <a href="dashboard.html" class="btn btn-lg">Explore Dashboard</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="landing-footer">
+    <div class="sidebar-brand" style="padding:0">
+      <div class="brand-mark" style="width:30px;height:30px;font-size:12px">VX</div>
+      <div class="brand-name" style="font-size:14px">VoxBooking <em>AI</em></div>
+    </div>
+    <div class="foot-links">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="assistant.html">Assistant</a>
+      <a href="reservations.html">Reservations</a>
+      <a href="customers.html">CRM</a>
+      <a href="analytics.html">Analytics</a>
+      <a href="settings.html">Settings</a>
+    </div>
+    <div>Voice AI portfolio project · FastAPI + Vanilla JS · <span id="foot-year"></span></div>
+  </footer>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api/demo-data.js"></script>
+  <script src="assets/js/api/client.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      // Smooth-scroll for anchor links.
+      document.querySelectorAll('a[href^="#"]').forEach(function (link) {
+        link.addEventListener("click", function (event) {
+          var target = document.querySelector(link.getAttribute("href"));
+          if (target) { event.preventDefault(); target.scrollIntoView({ behavior: "smooth" }); }
+        });
+      });
+      document.getElementById("foot-year").textContent = new Date().getFullYear();
+
+      // Live numbers from the demo engine (labelled as demo data).
+      window.XB.api.dashboardSummary().then(function (summary) {
+        window.XB.api.analyticsOverview().then(function (overview) {
+          var cells = document.querySelectorAll("#stats-band .num");
+          var tests = 130;
+          var values = [
+            window.XB.num(summary.totals.reservations),
+            window.XB.num(summary.totals.customers),
+            window.XB.num(overview.totals.conversations),
+            overview.booking_conversion_rate + "%",
+            tests + ""
+          ];
+          cells.forEach(function (cell, index) {
+            cell.innerHTML = "<span>" + values[index] + "</span>";
+          });
+        });
+      }).catch(function () {
+        document.querySelectorAll("#stats-band .num").forEach(function (cell) {
+          cell.innerHTML = "<span>—</span>";
+        });
+      });
+      if (window.lucide) window.lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reservations — VoxBooking AI</title>
+  <meta name="description" content="Search, create, edit and cancel reservations.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306b6d4'/%3E%3Cpath d='M9 20V11l7 8 7-8v9' stroke='%2304101a' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/base.css">
+</head>
+<body data-page="reservations">
+  <div class="app-shell">
+    <div id="page-content" class="hidden">
+
+      <div class="page-header">
+        <div>
+          <h1 data-i18n="res.title"></h1>
+          <div class="sub" data-i18n="res.sub"></div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="new-reservation-btn"><i data-lucide="plus"></i><span data-i18n="res.new"></span></button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <input class="input grow" id="search-input" data-i18n-placeholder="res.search_placeholder" placeholder="Search reference, name or phone…">
+        <select class="select" id="status-filter">
+          <option value="" data-i18n="common.all"></option>
+          <option value="pending" data-i18n="status.pending"></option>
+          <option value="confirmed" data-i18n="status.confirmed"></option>
+          <option value="seated" data-i18n="status.seated"></option>
+          <option value="completed" data-i18n="status.completed"></option>
+          <option value="cancelled" data-i18n="status.cancelled"></option>
+          <option value="no_show" data-i18n="status.no_show"></option>
+        </select>
+        <input type="date" class="input" id="date-filter">
+        <button class="icon-btn" id="clear-filters" title="Clear filters"><i data-lucide="x"></i></button>
+      </div>
+
+      <div class="card">
+        <div id="reservations-container">
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr>
+                <th data-i18n="res.col.ref"></th>
+                <th data-i18n="res.col.customer"></th>
+                <th data-i18n="res.col.party"></th>
+                <th data-i18n="res.col.when"></th>
+                <th data-i18n="res.col.status"></th>
+                <th data-i18n="res.col.actions" style="text-align:end"></th>
+              </tr></thead>
+              <tbody id="reservations-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="pagination" id="pagination"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api/demo-data.js"></script>
+  <script src="assets/js/api/client.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/pages/reservations.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+# Ruff configuration — repo root (covers backend/)
+# Run: python -m ruff check .   |   python -m ruff format .
+target-version = "py310"
+line-length = 120
+src = ["backend"]
+extend-exclude = ["frontend", "docs", "node_modules", "skills", ".venv", "upload", "download"]
+
+[lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # bugbear
+    "UP",  # pyupgrade
+    "SIM", # simplify
+    "C4",  # comprehensions
+    "RUF", # ruff-specific
+]
+ignore = [
+    "B008",  # FastAPI Depends() in argument defaults is idiomatic
+    "RUF001", "RUF002", "RUF003",  # Persian (RTL) strings in source are intentional
+    "SIM105", # contextlib.suppress vs try/except — explicit try/except is clearer here
+]
+
+[lint.per-file-ignores]
+"backend/tests/**" = ["B017", "E402", "B011"]
+"backend/migrations/**" = ["E501"]
+# SQLAlchemy relationship() string forward references are resolved by the
+# mapper registry at runtime; static analysis cannot see them.
+"backend/app/models/**" = ["F821"]
+
+[lint.isort]
+known-first-party = ["app"]
+
+[format]
+quote-style = "double"
+indent-style = "space"

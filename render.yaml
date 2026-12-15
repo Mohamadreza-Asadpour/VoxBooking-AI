@@ -1,0 +1,65 @@
+# VoxBooking AI — Render deployment blueprint
+# Docs: https://render.com/docs/blueprint-spec
+#
+# Deploys:
+#   * voxbooking-api : Python web service (FastAPI + bundled frontend),
+#     running Alembic migrations on every deploy.
+#   * voxbooking-db  : managed PostgreSQL.
+#   * voxbooking-redis (optional): rate limiting for multi-instance setups.
+#
+# Set the marked `sync: false` secrets in the Render dashboard — never commit
+# API keys to this file or the repository.
+
+databases:
+  - name: voxbooking-db
+    databaseName: voxbooking
+    user: voxbooking
+    plan: basic-256mb
+
+services:
+  - type: web
+    name: voxbooking-api
+    runtime: python
+    plan: starter
+    region: oregon
+    pythonVersion: "3.10.13"
+    buildCommand: |
+      pip install --no-deps -r backend/requirements.txt && \
+      pip install "psycopg[binary]>=3.1,<4"
+    startCommand: |
+      cd backend && alembic upgrade head && \
+      uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: VOXBOOKING_ENVIRONMENT
+        value: production
+      - key: VOXBOOKING_DEBUG
+        value: "false"
+      - key: PYTHON_VERSION
+        value: "3.10.13"
+      - key: VOXBOOKING_DATABASE_URL
+        fromDatabase:
+          name: voxbooking-db
+          property: connectionString
+      - key: VOXBOOKING_ADMIN_API_TOKEN
+        sync: false          # REQUIRED in production (openssl rand -hex 32)
+      - key: VOXBOOKING_CORS_ORIGINS
+        sync: false          # e.g. https://youruser.github.io
+      - key: VOXBOOKING_OPENAI_API_KEY
+        sync: false          # optional — enables live voice mode
+      - key: VOXBOOKING_ELEVENLABS_API_KEY
+        sync: false          # optional premium TTS
+      - key: VOXBOOKING_LIVEKIT_URL
+        sync: false          # optional realtime transport
+      - key: VOXBOOKING_LIVEKIT_API_KEY
+        sync: false
+      - key: VOXBOOKING_LIVEKIT_API_SECRET
+        sync: false
+      - key: VOXBOOKING_HUBSPOT_API_TOKEN
+        sync: false          # optional CRM mirror
+
+  - type: redis
+    name: voxbooking-redis
+    plan: starter
+    maxmemoryPolicy: noeviction
+    ipAllowList: []        # internal only

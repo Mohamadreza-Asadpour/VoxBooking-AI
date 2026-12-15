@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page not found — VoxBooking AI</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306b6d4'/%3E%3Cpath d='M9 20V11l7 8 7-8v9' stroke='%2304101a' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <script>
+    // GitHub Pages 404 fallback: redirect /anything to the app root.
+    (function () {
+      var root = window.location.pathname.replace(/\/[^/]*$/, "/");
+      var target = window.location.pathname.replace(/^\/[^/]*\//, root);
+      if (window.location.pathname !== root && window.location.pathname !== target) {
+        sessionStorage.setItem("voxbooking_404_target", window.location.pathname);
+      }
+    })();
+  </script>
+</head>
+<body data-page="landing">
+  <main style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center">
+    <div>
+      <div class="brand-mark" style="width:56px;height:56px;font-size:20px;margin:0 auto 20px">VX</div>
+      <h1 style="font-size:clamp(2rem,6vw,3rem)">404 — page not found</h1>
+      <p class="muted" style="margin:14px auto 26px;max-width:420px">
+        This page doesn't exist on VoxBooking AI. The voice assistant, however, is very much alive.
+      </p>
+      <div class="hero-cta">
+        <a href="index.html" class="btn btn-primary">Back to home</a>
+        <a href="assistant.html" class="btn">Open Assistant Studio</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard — VoxBooking AI</title>
+  <meta name="description" content="Live overview of reservations, voice conversations and AI assistant activity.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306b6d4'/%3E%3Cpath d='M9 20V11l7 8 7-8v9' stroke='%2304101a' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/base.css">
+</head>
+<body data-page="dashboard">
+  <div class="app-shell">
+    <div id="page-content" class="hidden">
+
+      <div class="stat-grid" id="stat-grid">
+        <div class="stat-card" style="--stat-color: var(--accent)"><div class="stat-icon"><i data-lucide="calendar-check"></i></div><div class="stat-value skeleton" style="width:64px">&nbsp;</div><div class="stat-label" data-i18n="dash.total"></div></div>
+        <div class="stat-card" style="--stat-color: var(--violet)"><div class="stat-icon"><i data-lucide="sun"></i></div><div class="stat-value skeleton" style="width:64px">&nbsp;</div><div class="stat-label" data-i18n="dash.today"></div></div>
+        <div class="stat-card" style="--stat-color: var(--amber)"><div class="stat-icon"><i data-lucide="hourglass"></i></div><div class="stat-value skeleton" style="width:64px">&nbsp;</div><div class="stat-label" data-i18n="dash.pending"></div></div>
+        <div class="stat-card" style="--stat-color: var(--green)"><div class="stat-icon"><i data-lucide="check-check"></i></div><div class="stat-value skeleton" style="width:64px">&nbsp;</div><div class="stat-label" data-i18n="dash.completed"></div></div>
+        <div class="stat-card" style="--stat-color: var(--red)"><div class="stat-icon"><i data-lucide="calendar-x"></i></div><div class="stat-value skeleton" style="width:64px">&nbsp;</div><div class="stat-label" data-i18n="dash.cancel_rate"></div></div>
+      </div>
+
+      <div class="grid-main mt-2">
+        <div class="card">
+          <div class="card-title"><i data-lucide="chart-line"></i><span data-i18n="dash.trends"></span>
+            <span class="card-hint" data-i18n="dash.trends_hint"></span></div>
+          <div style="height: 260px"><canvas id="trends-chart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i data-lucide="pie-chart"></i><span data-i18n="dash.distribution"></span></div>
+          <div style="height: 260px; display: grid; place-items: center"><canvas id="distribution-chart" style="max-height: 230px"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-2 mt-2">
+        <div class="card">
+          <div class="card-title"><i data-lucide="clock"></i><span data-i18n="dash.upcoming"></span></div>
+          <div id="upcoming-list"><div class="skeleton skeleton-line" style="width:70%"></div><div class="skeleton skeleton-line" style="width:55%"></div><div class="skeleton skeleton-line" style="width:62%"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i data-lucide="activity"></i><span data-i18n="dash.activity"></span></div>
+          <div id="activity-list"><div class="skeleton skeleton-line" style="width:60%"></div><div class="skeleton skeleton-line" style="width:74%"></div><div class="skeleton skeleton-line" style="width:52%"></div></div>
+        </div>
+      </div>
+
+      <div class="card mt-2">
+        <div class="card-title"><i data-lucide="messages-square"></i><span data-i18n="dash.conversations"></span></div>
+        <div class="table-wrap">
+          <table class="data" id="conversations-table">
+            <thead><tr>
+              <th data-i18n="cust.col.contact"></th>
+              <th>Language</th>
+              <th>Mode</th>
+              <th data-i18n="res.col.status"></th>
+              <th>Outcome</th>
+              <th>Started</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api/demo-data.js"></script>
+  <script src="assets/js/api/client.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/charts.js"></script>
+  <script src="assets/js/pages/dashboard.js"></script>
+</body>
+</html>

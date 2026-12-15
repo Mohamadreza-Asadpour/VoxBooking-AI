@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings — VoxBooking AI</title>
+  <meta name="description" content="Business profile, opening hours, booking policies and integrations.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306b6d4'/%3E%3Cpath d='M9 20V11l7 8 7-8v9' stroke='%2304101a' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/base.css">
+</head>
+<body data-page="settings">
+  <div class="app-shell">
+    <div id="page-content" class="hidden">
+
+      <div class="page-header">
+        <div>
+          <h1 data-i18n="set.title"></h1>
+          <div class="sub" data-i18n="set.sub"></div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-danger" id="reset-demo-btn"><i data-lucide="rotate-ccw"></i><span data-i18n="common.reset"></span></button>
+          <button class="btn btn-primary" id="save-settings-btn"><i data-lucide="save"></i><span data-i18n="common.save"></span></button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><i data-lucide="building-2"></i><span data-i18n="set.business"></span></div>
+          <div class="field"><label>Name</label><input class="input" id="b-name"></div>
+          <div class="form-row">
+            <div class="field"><label>Email</label><input class="input" id="b-email" type="email"></div>
+            <div class="field"><label>Phone</label><input class="input" id="b-phone"></div>
+          </div>
+          <div class="field"><label>Address</label><input class="input" id="b-address"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i data-lucide="bot"></i><span data-i18n="set.assistant"></span></div>
+          <div class="form-row">
+            <div class="field"><label data-i18n="set.assistant_name"></label><input class="input" id="a-name"></div>
+            <div class="field"><label data-i18n="set.cancel_cutoff"></label><input class="input" id="s-cancel-cutoff" type="number" min="0" max="72"></div>
+          </div>
+          <div class="field"><label data-i18n="set.persona"></label>
+            <textarea class="textarea" id="a-persona" placeholder="e.g. Warm, concise, always confirms details before booking"></textarea></div>
+          <div class="form-row">
+            <div class="field"><label data-i18n="set.min_party"></label><input class="input" id="s-min-party" type="number" min="1"></div>
+            <div class="field"><label data-i18n="set.max_party"></label><input class="input" id="s-max-party" type="number" min="1"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-2">
+        <div class="card-title"><i data-lucide="clock"></i><span data-i18n="set.hours"></span></div>
+        <div class="hours-grid" id="hours-grid"></div>
+      </div>
+
+      <div class="grid-2 mt-2">
+        <div class="card">
+          <div class="card-title"><i data-lucide="sliders-horizontal"></i><span data-i18n="set.policies"></span></div>
+          <div class="form-row">
+            <div class="field"><label data-i18n="set.notice"></label><input class="input" id="s-notice" type="number" min="0" max="10080"></div>
+            <div class="field"><label data-i18n="set.days_ahead"></label><input class="input" id="s-days-ahead" type="number" min="1" max="365"></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label data-i18n="set.capacity"></label><input class="input" id="s-capacity" type="number" min="1" max="200"></div>
+            <div class="field"><label data-i18n="set.interval"></label><input class="input" id="s-interval" type="number" min="10" max="120"></div>
+          </div>
+          <div class="field"><label data-i18n="set.duration"></label><input class="input" id="s-duration" type="number" min="30" max="480"></div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title"><i data-lucide="plug-zap"></i><span data-i18n="set.integrations"></span></div>
+            <div id="integrations-list"><div class="skeleton skeleton-line" style="width:55%"></div><div class="skeleton skeleton-line" style="width:48%"></div></div>
+            <p class="muted small mt-1">
+              Provider credentials live only in server environment variables — never in this page, the frontend code or the repository.
+            </p>
+          </div>
+
+          <div class="card mt-2">
+            <div class="card-title"><i data-lucide="server"></i><span data-i18n="set.connection"></span></div>
+            <div class="field">
+              <label data-i18n="set.mode"></label>
+              <select class="select" id="mode-select">
+                <option value="demo" data-i18n="set.mode.demo"></option>
+                <option value="api" data-i18n="set.mode.api"></option>
+              </select>
+            </div>
+            <div class="field">
+              <label data-i18n="set.api_url"></label>
+              <input class="input" id="api-url" placeholder="https://voxbooking-api.onrender.com">
+            </div>
+            <div class="flex">
+              <button class="btn" id="test-connection-btn"><i data-lucide="radio"></i><span data-i18n="set.test"></span></button>
+              <span class="small" id="connection-result"></span>
+            </div>
+            <p class="muted small mt-1">
+              Demo mode keeps everything in this browser (localStorage). Live API mode connects to a deployed
+              VoxBooking backend — see the README for deployment instructions.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api/demo-data.js"></script>
+  <script src="assets/js/api/client.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/pages/settings.js"></script>
+</body>
+</html>

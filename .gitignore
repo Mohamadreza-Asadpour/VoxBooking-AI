@@ -1,0 +1,43 @@
+# --- environment / secrets ---------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- python ------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# --- databases ---------------------------------------------------------------
+*.db
+*.sqlite
+*.sqlite3
+voxbooking.db*
+
+# --- node / frontend ---------------------------------------------------------
+node_modules/
+frontend/.env
+
+# --- sandbox / tooling -------------------------------------------------------
+skills/
+upload/
+download/
+render/
+*.log
+
+# --- editors / os ------------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customers CRM — VoxBooking AI</title>
+  <meta name="description" content="Customer profiles, booking history and conversation records.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306b6d4'/%3E%3Cpath d='M9 20V11l7 8 7-8v9' stroke='%2304101a' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/base.css">
+</head>
+<body data-page="customers">
+  <div class="app-shell">
+    <div id="page-content" class="hidden">
+
+      <div class="page-header">
+        <div>
+          <h1 data-i18n="cust.title"></h1>
+          <div class="sub" data-i18n="cust.sub"></div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="new-customer-btn"><i data-lucide="user-plus"></i><span data-i18n="cust.new"></span></button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <input class="input grow" id="customer-search" data-i18n-placeholder="cust.search_placeholder" placeholder="Search name, phone or email…">
+        <label class="flex small" style="gap:8px; cursor:pointer">
+          <span class="switch"><input type="checkbox" id="vip-only"><span class="track"></span></span>
+          <span data-i18n="cust.vip"></span>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr>
+              <th data-i18n="cust.col.name"></th>
+              <th data-i18n="cust.col.contact"></th>
+              <th data-i18n="cust.col.lang"></th>
+              <th data-i18n="cust.col.bookings"></th>
+              <th data-i18n="cust.col.created"></th>
+              <th></th>
+            </tr></thead>
+            <tbody id="customers-tbody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="customer-pagination"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api/demo-data.js"></script>
+  <script src="assets/js/api/client.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/pages/customers.js"></script>
+</body>
+</html>

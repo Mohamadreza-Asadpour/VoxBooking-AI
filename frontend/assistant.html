@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assistant Studio — VoxBooking AI</title>
+  <meta name="description" content="Talk to the VoxBooking AI voice assistant in English or Persian.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306b6d4'/%3E%3Cpath d='M9 20V11l7 8 7-8v9' stroke='%2304101a' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/base.css">
+</head>
+<body data-page="assistant">
+  <div class="app-shell">
+    <div id="page-content" class="hidden">
+
+      <div class="studio">
+        <div class="studio-stage">
+
+          <div class="orb-wrap">
+            <div style="position:absolute; top:14px; inset-inline-start:14px; display:flex; gap:8px; align-items:center;">
+              <span class="badge badge-demo" id="demo-badge">Demo Mode</span>
+              <span class="badge" id="conn-badge" style="background:rgba(148,163,184,0.12);color:var(--muted);border-color:var(--border-strong)">
+                <span class="mode-dot" style="width:7px;height:7px;background:var(--muted)"></span>
+                <span id="conn-label">offline</span>
+              </span>
+            </div>
+
+            <button class="orb" id="mic-orb" aria-label="Toggle microphone" disabled>
+              <i data-lucide="mic" id="orb-icon"></i>
+            </button>
+            <div class="orb-status">
+              <span class="dot" id="status-dot"></span>
+              <span id="status-text" data-i18n="studio.idle"></span>
+            </div>
+            <canvas class="wave-canvas" id="wave-canvas"></canvas>
+            <div class="studio-controls" style="margin-top:6px;">
+              <button class="btn btn-primary" id="start-btn"><i data-lucide="phone-call"></i><span data-i18n="studio.start"></span></button>
+              <button class="btn btn-danger" id="end-btn" disabled><i data-lucide="phone-off"></i><span data-i18n="studio.end"></span></button>
+              <button class="btn btn-ghost" id="mute-btn" disabled><i data-lucide="volume-2"></i><span data-i18n="studio.mute"></span></button>
+              <select class="select" id="language-select" aria-label="Conversation language">
+                <option value="en">English</option>
+                <option value="fa">فارسی (Persian)</option>
+              </select>
+              <select class="select" id="voice-select" aria-label="Voice">
+                <option value="auto">Voice: auto</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card chat-panel">
+            <div class="card-title"><i data-lucide="message-circle"></i>
+              <span data-i18n="studio.title"></span>
+              <span class="card-hint" id="turn-counter"></span></div>
+            <div class="chat-scroll" id="chat-scroll">
+              <div class="empty-state" id="chat-empty">
+                <i data-lucide="sparkles"></i>
+                <h4 id="chat-empty-title">Start a conversation</h4>
+                <p id="chat-empty-body">Press “Start Conversation”, then speak or type. The assistant checks real availability and creates real (demo) bookings.</p>
+              </div>
+            </div>
+            <div class="composer">
+              <input class="input" id="composer-input" data-i18n-placeholder="studio.placeholder"
+                     placeholder='Type a message… e.g. "book a table for 2 tomorrow at 8 pm"' disabled>
+              <button class="btn btn-primary" id="send-btn" disabled><i data-lucide="send"></i><span data-i18n="studio.send"></span></button>
+            </div>
+          </div>
+
+          <div class="error-state hidden" id="mic-error"></div>
+        </div>
+
+        <div class="studio-side">
+          <div class="card">
+            <div class="card-title"><i data-lucide="wrench"></i><span data-i18n="studio.tools"></span></div>
+            <div class="tool-log" id="tool-log">
+              <div class="muted small" data-i18n="studio.tools_empty"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><i data-lucide="info"></i><span data-i18n="studio.history"></span></div>
+            <dl class="kv">
+              <dt>Session</dt><dd class="mono small" id="info-session">—</dd>
+              <dt>Mode</dt><dd id="info-mode">—</dd>
+              <dt>Assistant</dt><dd id="info-assistant">—</dd>
+              <dt>Language</dt><dd id="info-language">—</dd>
+              <dt>Turns</dt><dd id="info-turns">0</dd>
+              <dt>Outcome</dt><dd id="info-outcome">—</dd>
+            </dl>
+            <p class="muted small mt-2" id="demo-note" data-i18n="studio.demo_note"></p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api/demo-data.js"></script>
+  <script src="assets/js/api/client.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/voice/demo-brain.js"></script>
+  <script src="assets/js/voice/voice.js"></script>
+  <script src="assets/js/pages/assistant.js"></script>
+</body>
+</html>
