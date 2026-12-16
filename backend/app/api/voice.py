@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import json
 
-from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, File, Form, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -58,6 +58,48 @@ def create_voice_session(
 def end_voice_session(session_id: str, db: Session = Depends(get_db)):
     engine = get_engine()
     return engine.end_session(db, session_id)
+
+
+@router.post("/transcribe")
+async def transcribe_audio(
+    audio: bytes = File(...),
+    language: str | None = Form(default=None),
+    audio_format: str = Form(default="wav"),
+):
+    """Server-side STT (Groq whisper-large-v3 → OpenAI whisper-1).
+
+    Uses credentials from Settings → AI Providers (encrypted slots) first,
+    then environment variables. Returns an honest error when nothing is
+    configured — transcripts are never fabricated.
+    """
+    from app.database.session import get_manager
+    from app.voice.stt import resolve_stt_for_request
+
+    db = get_manager().session_factory()
+    try:
+        provider, source = resolve_stt_for_request(db)
+    finally:
+        db.close()
+    if provider is None or not provider.configured:
+        raise AppError(
+            "speech-to-text is not configured (add a Groq or OpenAI key in Settings → AI Providers)",
+            code="stt_not_configured",
+        )
+    try:
+        transcript = await run_in_threadpool(
+            provider.transcribe, audio, audio_format=audio_format, language=language
+        )
+    except Exception as exc:
+        logger.warning("transcription failed: %s", exc)
+        raise AppError(
+            "the speech provider could not process this audio", code="transcription_failed"
+        ) from exc
+    return {
+        "text": transcript.text,
+        "language": transcript.language,
+        "provider": transcript.provider,
+        "source": source,
+    }
 
 
 @router.websocket("/ws/{session_id}")
@@ -116,6 +158,8 @@ async def voice_ws(websocket: WebSocket, session_id: str):
                         "text": greeting.text,
                         "language": greeting.language,
                         "turn": 0,
+                        "mode": greeting.mode,
+                        "provider": greeting.provider,
                     }
                 )
                 await websocket.send_json({"type": "state", "state": "listening"})
@@ -178,6 +222,8 @@ async def voice_ws(websocket: WebSocket, session_id: str):
                         "text": result.text,
                         "language": result.language,
                         "turn": handle.turn_count,
+                        "mode": result.mode,
+                        "provider": result.provider,
                     }
                 )
                 await _send_audio_if_available(engine, websocket, result.text, result.language)
@@ -256,7 +302,12 @@ async def _end_summary(engine, session_id: str, outcome: str | None) -> dict:
 
 
 async def _send_audio_if_available(engine, websocket: WebSocket, text: str, language: str) -> None:
-    """Stream TTS audio when configured; otherwise state it honestly."""
+    """Stream TTS audio when configured AND the provider speaks this language.
+
+    Both checks are honest: without a provider, or when the provider cannot
+    pronounce the detected language, the client is told exactly why there is
+    no audio instead of receiving a silent/garbled result.
+    """
     import base64
 
     provider = engine.tts_provider
@@ -266,6 +317,15 @@ async def _send_audio_if_available(engine, websocket: WebSocket, text: str, lang
                 "type": "audio.unavailable",
                 "reason": "demo mode: no TTS provider configured "
                 "(set VOXBOOKING_ELEVENLABS_API_KEY or VOXBOOKING_OPENAI_API_KEY for voice output)",
+            }
+        )
+        return
+    if hasattr(provider, "supports_language") and not provider.supports_language(language):
+        await websocket.send_json(
+            {
+                "type": "audio.unavailable",
+                "reason": f"the configured TTS provider ({provider.name}) does not "
+                f"support language '{language}'; text reply continues without audio",
             }
         )
         return

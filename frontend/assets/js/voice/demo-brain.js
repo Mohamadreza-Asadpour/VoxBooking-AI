@@ -269,6 +269,16 @@
       var m2 = cleaned.match(faPatterns[j]);
       if (m2) return trimName(m2[1]);
     }
+    // Name + contact in one breath ("Ali Rezaei, 0912 345 6789"): drop the
+    // phone-like tail so the plain-name fallback still resolves.
+    var plain = cleaned.replace(/[,،\s]+\+?\d[\d\s()\-.,]{6,}$/, "").replace(/[,،\s]+$/, "").trim();
+    if (plain && plain !== cleaned) {
+      var sw = plain.split(/\s+/);
+      if (sw.length >= 1 && sw.length <= 3 &&
+          sw.every(function (w) { return /^[\u0600-\u06FF]+$/.test(w) || (/^[A-Za-z]+$/.test(w) && w.length > 1); })) {
+        return titleCase(plain);
+      }
+    }
     var words = cleaned.split(/\s+/);
     if (words.length >= 1 && words.length <= 3 &&
         words.every(function (w) { return /^[\u0600-\u06FF]+$/.test(w) || (/^[A-Za-z]+$/.test(w) && w.length > 1); })) {
@@ -306,15 +316,31 @@
     return { phone: phone, email: email };
   }
 
+  function tokens(text) {
+    return String(text).split(/[\s،؛,.!?؟:;()\[\]"'،]+/).map(function (token) {
+      return token.replace(/\u200c/g, "").toLowerCase();
+    }).filter(function (token) { return token.length > 0; });
+  }
+  var FA_CONFIRM = ["بله", "بلی", "آره", "اره", "درسته", "درست", "تایید", "تأیید", "باشه", "همین", "اوکی", "ثبت"];
+  var FA_DENY = ["نه", "نخیر", "اشتباه", "غلط", "نمیخوام", "بیخیال"];
+  var EN_CONFIRM = ["yes", "yeah", "yep", "correct", "confirmed", "confirm", "sure", "ok", "okay", "perfect", "please"];
+  var EN_CONFIRM_PHRASES = ["sounds good", "that's right", "thats right", "book it", "go ahead", "do it"];
+  var EN_DENY = ["no", "nope", "nah", "wrong", "incorrect", "don't", "dont"];
+  var EN_DENY_PHRASES = ["not right", "don't book", "dont book"];
+
   function isConfirmed(text, lang) {
     var lowered = normalize(text);
-    if (lang === "fa") return ["بله", "آره", "اره", "درست", "تایید", "تأیید", "باشه", "همین", "اوکی", "ثبت"].some(function (w) { return lowered.indexOf(w) !== -1; });
-    return ["yes", "yeah", "yep", "correct", "confirm", "sure", "sounds good", "book it", "go ahead", "perfect"].some(function (w) { return lowered.indexOf(w) !== -1; });
+    var words = tokens(text);
+    if (lang === "fa") return words.some(function (w) { return FA_CONFIRM.indexOf(w) !== -1; });
+    if (EN_CONFIRM_PHRASES.some(function (p) { return lowered.indexOf(p) !== -1; })) return true;
+    return words.some(function (w) { return EN_CONFIRM.indexOf(w) !== -1; });
   }
   function isDenied(text, lang) {
     var lowered = normalize(text);
-    if (lang === "fa") return ["نه", "نخیر", "اشتباه", "غلط", "نمیخوام"].some(function (w) { return lowered.indexOf(w) !== -1; });
-    return ["no", "nope", "wrong", "incorrect", "don't", "dont"].some(function (w) { return lowered.indexOf(w) !== -1; });
+    var words = tokens(text);
+    if (lang === "fa") return words.some(function (w) { return FA_DENY.indexOf(w) !== -1; });
+    if (EN_DENY_PHRASES.some(function (p) { return lowered.indexOf(p) !== -1; })) return true;
+    return words.some(function (w) { return EN_DENY.indexOf(w) !== -1; });
   }
 
   /* ------------------------------------------------------------ formatting */

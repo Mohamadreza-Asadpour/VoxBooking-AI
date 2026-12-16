@@ -127,3 +127,28 @@ package). The worker wires Silero VAD → OpenAI STT → the same tool registry 
 ElevenLabs/OpenAI TTS into a LiveKit room, creating a `Conversation` row per
 room. Without credentials, the module imports safely and refuses to run with a
 clear error — it never fakes a connection.
+
+
+## Provider failover & offline mode (production)
+
+* Slots are stored in `ai_provider_configurations` — Fernet-encrypted with
+  `VOXBOOKING_SECRET_ENCRYPTION_KEY` (PBKDF2-390k). Production refuses to store
+  credentials without a real key; dev uses a clearly-logged development key.
+* Failure classes that trigger failover: auth (401/403), rate limit (429),
+  quota (402), timeout, network, provider 5xx. HTTP 400/422 (our bug or caller's
+  bug) never switch keys.
+* Health per slot: `last_success_at`, `last_error_code`, consecutive failures,
+  cooldown (exponential 30s..600s). `usable_slots()` skips disabled/empty/cooling
+  slots. Every turn reports `mode`: `online` (primary), `backup` (secondary or
+  tertiary) or `offline` (local deterministic engine).
+* Persian: STT = Groq `whisper-large-v3` (recommended) or OpenAI `whisper-1`;
+  TTS Persian = ElevenLabs multilingual or OpenAI tts. Groq TTS is English-only and
+  the WS reports `audio.unavailable` honestly if it is asked for Persian audio.
+
+## Chat + voice share one engine
+
+`ChatService` (app/services/chat.py) persists dialog state in
+`conversations.metadata` with typed sentinels for date/time, so multi-worker
+deployments never lose a booking flow. The voice engine keeps in-memory handles
+(WebSocket lifetime). Both use the same `BookingToolRegistry` (booking + FAQ +
+support-ticket tools) and the same `Conversation`/`ConversationMessage` tables.

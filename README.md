@@ -374,3 +374,87 @@ Full instructions incl. connecting the Pages frontend to the backend:
 ## 📄 License
 
 [MIT](LICENSE)
+
+---
+
+## What is new in this version (production upgrade)
+
+### Three Groq API keys with automatic failover
+Settings → AI Providers stores up to three Groq keys (primary / secondary / tertiary),
+**encrypted at rest with Fernet** (`VOXBOOKING_SECRET_ENCRYPTION_KEY`). Keys are never
+sent to the browser — the UI shows masked previews (`••••1234`) only. Every LLM call
+walks the slot chain: authentication errors, rate limits, quota exhaustion, timeouts,
+network faults and provider outages trigger failover with exponential cooldown
+(30s → 60s → … capped at 10 minutes). Ordinary request errors (HTTP 400/422) do not
+switch keys. The active slot, health and last error are exposed at
+`GET /api/v1/providers/status` (admin) and on the dashboard. Slot 1 falls back to
+`VOXBOOKING_GROQ_API_KEY` from the environment when no stored key exists.
+
+### Intelligent offline mode
+When no provider is configured — or all slots fail mid-conversation — the
+deterministic bilingual engine takes over and the turn is labelled `offline`
+(`online` / `backup` / `offline` tags travel with every reply, WS event and chat
+message). Offline mode books real reservations, answers hours/policy/location/contact
+questions from a grounded FAQ table, creates real support tickets with
+`SUP-YYYY-XXXXXX` tracking codes, and — for anything it does not know — says
+honestly: *"I'm sorry, I don't have reliable information about that right now. I can
+send your question to our support team for review."* It never invents prices,
+availability or confirmations.
+
+### Floating customer-support chatbot
+A real chat widget (`frontend/assets/js/chatbot/widget.js`) on the public pages:
+one-time registration (first/last name, mobile, email — validated, international and
+Persian-digit formats accepted), session handling via an unguessable 48-hex session
+id (`sessionStorage`), typing indicator, timestamps, per-message AI/Backup/Offline
+badges, RTL/LTR aware, keyboard accessible. Chat runs through the **same**
+conversation engine, booking tools and database as the voice assistant
+(`POST /api/v1/chat/sessions`, `POST /api/v1/chat/sessions/{id}/messages`).
+
+### Support ticket desk
+`support.html` (staff only) lists tickets with search (code / subject / customer
+name / phone / email), status + priority filters, assignment, statuses
+(new → open → in progress → waiting_customer → resolved → closed), public replies and
+internal notes (never visible to customers). Customers check status by tracking code
+**plus** the email/phone used at creation — a code alone is not enough when the
+ticket is linked to a customer. Roles: `VOXBOOKING_ADMIN_API_TOKEN` (full) and
+`VOXBOOKING_AGENT_API_TOKEN` (support endpoints).
+
+### Settings that actually control the app
+`GET/PUT /api/v1/settings` persists chatbot (enabled, registration, language, welcome
+message, handoff), offline (force-offline switch) and security (retention days,
+audit log) settings in `system_settings`. Every change is audited
+(`GET /api/v1/settings/audit`). Disabling the chatbot or forcing offline mode takes
+effect immediately — verified by tests.
+
+### Language & voice
+Groq STT (`whisper-large-v3`, Persian-capable) and OpenAI STT via the same
+`POST /api/v1/voice/transcribe` endpoint (encrypted slots first, env fallback).
+TTS providers declare `supports_language` — if the provider cannot speak the
+detected language the WS sends an honest `audio.unavailable` reason instead of
+garbled audio. Persian/English detection, mixed sentences, Persian digits and
+Persian names work in both brains.
+
+### New API surface
+```
+POST /api/v1/chat/sessions                     GET  /api/v1/chat/config
+POST /api/v1/chat/sessions/{id}/messages       GET  /api/v1/chat/sessions/{id}/messages
+POST /api/v1/support/tickets                   GET  /api/v1/support/tickets/{tracking}?contact=
+GET  /api/v1/support/tickets (staff)           PATCH/POST  /api/v1/support/tickets/... (staff)
+GET  /api/v1/providers/status                  POST /api/v1/providers/test
+PUT/ PATCH/ DELETE /api/v1/providers/keys/{slot}
+GET/ PUT /api/v1/settings                      GET  /api/v1/settings/audit
+POST /api/v1/voice/transcribe
+```
+
+### Provider capability matrix (honest)
+| Capability | Groq | OpenAI | ElevenLabs | Offline engine |
+|---|---|---|---|---|
+| LLM chat + tools | ✅ llama-3.3-70b | ✅ | — | ✅ deterministic |
+| STT Persian | ✅ whisper-large-v3 | ✅ whisper-1 | — | — (typed input) |
+| TTS Persian | ❌ (playai = EN only) | ✅ | ✅ | — |
+| Failover | ✅ 3 keys | single key | — | ✅ automatic |
+
+### Tests
+220 automated tests (provider failover, encryption, offline engine EN/FA, booking
+flows, chatbot registration/privacy, support workflows, voice API, NLU, migrations).
+Run: `cd backend && python -m pytest`.

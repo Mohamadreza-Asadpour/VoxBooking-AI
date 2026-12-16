@@ -138,6 +138,20 @@ _INTENTS_EN = {
     "policy": ("policy", "policies", "deposit", "notice"),
     "availability": ("available", "availability", "any slots", "free table", "got space", "got a table"),
     "goodbye": ("bye", "goodbye", "thank you", "thanks", "that's all", "thats all"),
+    "support": (
+        "complaint",
+        "complain",
+        "problem",
+        "issue",
+        "support",
+        "human",
+        "operator",
+        "agent",
+        "manager",
+        "speak to someone",
+        "talk to a person",
+    ),
+    "ticket": ("ticket", "support request", "follow up", "followup"),
 }
 _INTENTS_FA = {
     "booking": ("رزرو", "رزرو کردن", "میخوام میز", "یک میز", "یه میز", "میز برای", "نوبت", "نگه دارید"),
@@ -147,6 +161,8 @@ _INTENTS_FA = {
     "policy": ("قوانین", "قانون", "شرایط", "جریمه"),
     "availability": ("ظرفیت", "خالی", "آزاد", "جای خالی", "میزی دارید"),
     "goodbye": ("ممنون", "متشکر", "خداحافظ", "خدافیس", "کافیه", "همین"),
+    "support": ("شکایت", "مشکل", "ایراد", "پشتیبانی", "اپراتور", "کارشناس", "انسان", "مدیر", "مسئول"),
+    "ticket": ("تیکت", "پیگیری", "درخواست پشتیبانی"),
 }
 
 
@@ -166,44 +182,62 @@ def normalize_digits(text: str) -> str:
     return text.translate(FA_DIGITS)
 
 
+_FA_CONFIRM_TOKENS = frozenset({
+    "بله", "بلی", "آره", "اره", "درسته", "درست", "تایید", "تأیید", "باشه", "همین", "اوکی", "ثبت",
+})
+_FA_DENY_TOKENS = frozenset({"نه", "نخیر", "اشتباه", "غلط", "نمیخوام", "بیخیال", "بی‌خیال"})
+_EN_CONFIRM_TOKENS = frozenset({
+    "yes", "yeah", "yep", "yup", "correct", "confirmed", "confirm", "sure", "ok", "okay",
+    "perfect", "please", "do", "go",
+})
+_EN_CONFIRM_PHRASES = ("sounds good", "that's right", "thats right", "book it", "go ahead", "do it")
+_EN_DENY_TOKENS = frozenset({"no", "nope", "nah", "wrong", "incorrect", "don't", "dont", "cancel"})
+_EN_DENY_PHRASES = ("not right", "don't book", "dont book")
+
+
+def _tokens(text: str) -> set[str]:
+    """Whitespace/punctuation tokens with Persian digits folded — used so a
+    confirmation keyword inside another word (“شماره” contains “اره”!) can
+    never count as a confirmation."""
+    cleaned = normalize_digits(text.lower())
+    raw = re.split(r"[\s،؛,.!?؟:;()\[\]\"']+", cleaned)
+    return {token.strip("\u200c").strip() for token in raw if token.strip("\u200c").strip()}
+
+
 def is_confirmed_word(text: str, language: str) -> bool:
     lowered = normalize_digits(text.lower())
+    tokens = _tokens(text)
     if language == "fa":
-        return any(
-            w in lowered
-            for w in ("بله", "آره", "اره", "درست", "تایید", "تأیید", "باشه", "همین", "اوکی", "اوکیه", "ثبت")
-        )
-    return any(
-        w in lowered
-        for w in (
-            "yes",
-            "yeah",
-            "yep",
-            "yup",
-            "correct",
-            "confirm",
-            "sure",
-            "sounds good",
-            "that's right",
-            "thats right",
-            "book it",
-            "go ahead",
-            "perfect",
-        )
-    )
+        return bool(tokens & _FA_CONFIRM_TOKENS)
+    if any(phrase in lowered for phrase in _EN_CONFIRM_PHRASES):
+        return True
+    return bool(tokens & _EN_CONFIRM_TOKENS)
 
 
 def is_denied_word(text: str, language: str) -> bool:
     lowered = normalize_digits(text.lower())
+    tokens = _tokens(text)
     if language == "fa":
-        return any(w in lowered for w in ("نه", "نخیر", "اشتباه", "غلط", "نه ممنون", "نمیخوام"))
-    return any(w in lowered for w in ("no", "nope", "not right", "wrong", "incorrect", "don't", "dont", "change it"))
+        return bool(tokens & _FA_DENY_TOKENS)
+    if any(phrase in lowered for phrase in _EN_DENY_PHRASES):
+        return True
+    return bool(tokens & _EN_DENY_TOKENS)
+
+
+def is_bare_confirmation(text: str, language: str) -> bool:
+    """True only when the WHOLE utterance is a short yes/no — so a customer
+    message that merely contains "wrong"/"sure" is never mistaken for a
+    decline/confirmation."""
+    tokens = _tokens(text)
+    if len(tokens) > 3:
+        return False
+    return is_confirmed_word(text, language) or is_denied_word(text, language)
 
 
 def detect_intent(text: str, language: str) -> str | None:
     lowered = normalize_digits(text.lower())
     table = _INTENTS_FA if language == "fa" else _INTENTS_EN
-    for name in ("cancel", "modify", "booking", "hours", "policy", "availability", "goodbye"):
+    for name in ("cancel", "modify", "booking", "support", "ticket", "hours", "policy", "availability", "goodbye"):
         if any(keyword in lowered for keyword in table[name]):
             return name
     return None
@@ -230,16 +264,17 @@ def parse_date_reference(text: str, *, tz: ZoneInfo, now: datetime | None = None
         except ValueError:
             return None
 
-    day_month = re.search(r"\b(\d{1,2})\s+(?:of\s+)?([a-z]+)\b", cleaned)
-    month_day = re.search(r"\b([a-z]+)\s+(\d{1,2})\b", cleaned)
-    for match, day_first in ((day_month, True), (month_day, False)):
-        if not match:
-            continue
-        token = match.group(2 if day_first else 1)
-        number = match.group(1 if day_first else 2)
+    day_month = re.compile(r"\b(\d{1,2})\s+(?:of\s+)?([a-z]+)\b")
+    month_day = re.compile(r"\b([a-z]+)\s+(\d{1,2})\b")
+    candidates: list[tuple[str, int]] = []
+    for match in day_month.finditer(cleaned):
+        candidates.append((match.group(2), int(match.group(1))))  # (token, number), day-first
+    for match in month_day.finditer(cleaned):
+        candidates.append((match.group(1), int(match.group(2))))  # month-first
+    for token, number in candidates:
         month = EN_MONTHS.get(token) or FA_MONTHS.get(token)
-        if month and 1 <= int(number) <= 31:
-            return _next_date_for(today, month, int(number))
+        if month and 1 <= number <= 31:
+            return _next_date_for(today, month, number)
 
     for name, weekday in EN_WEEKDAYS.items():
         if re.search(rf"\b{name}\b", cleaned):
@@ -363,6 +398,8 @@ def parse_name(text: str) -> str | None:
     """Extract a person name from a short utterance like “My name is Sara”.
 
     Persian names keep their original script; English names are title-cased.
+    A trailing phone number ("Ali Rezaei, 0912 345 6789") is stripped so a
+    name + contact in one breath still resolves to a name.
     """
     cleaned = normalize_digits(text.strip())
     cleaned = re.sub(r"[!.,?؟،]+$", "", cleaned).strip()
@@ -391,6 +428,13 @@ def parse_name(text: str) -> str | None:
         and "میز" not in cleaned
     ):
         return cleaned
+    # Name + contact in one breath ("Ali Rezaei, 0912 345 6789"): drop the
+    # phone-like tail so the plain-name fallback still resolves.
+    stripped = re.sub(r"[,،\s]+\+?\d[\d\s()\-.,]{6,}$", "", cleaned).strip(" ,،")
+    if stripped != cleaned:
+        words = stripped.split()
+        if 1 <= len(words) <= 3 and all(w.isalpha() or not w.isascii() for w in words):
+            return _titlecase_name(stripped)
     words = cleaned.split()
     if 1 <= len(words) <= 3 and all(w.isalpha() or not w.isascii() for w in words):
         return _titlecase_name(cleaned)

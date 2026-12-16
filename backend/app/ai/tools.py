@@ -125,6 +125,26 @@ class GetBookingPolicyArgs(BaseModel):
     model_config = {"extra": "forbid"}
 
 
+class SearchFAQArgs(BaseModel):
+    model_config = {"extra": "forbid"}
+    query: str = Field(min_length=1, max_length=500)
+    language: str | None = Field(default=None, description="'en' or 'fa'")
+
+
+class CreateSupportTicketArgs(BaseModel):
+    model_config = {"extra": "forbid"}
+    subject: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=8000)
+    language: str | None = Field(default=None, max_length=8)
+    priority: str | None = Field(default=None, description="low|normal|high|urgent")
+    category: str | None = Field(default=None, description="booking|question|complaint|feedback|other")
+
+
+class GetSupportTicketArgs(BaseModel):
+    model_config = {"extra": "forbid"}
+    tracking_code: str = Field(min_length=6, max_length=24)
+
+
 # ---------------------------------------------------------------------------
 # Registry
 # ---------------------------------------------------------------------------
@@ -351,6 +371,60 @@ class BookingToolRegistry:
                 parameters={"type": "object", "properties": {}, "additionalProperties": False},
                 handler=self._get_booking_policy,
             ),
+            ToolSpec(
+                name="search_faq",
+                description=(
+                    "Search the local FAQ knowledge base (hours, location, contact, policy). "
+                    "Use BEFORE answering any informational question; returns answer=None when unknown."
+                ),
+                parameters={
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "The customer's question, verbatim."},
+                        "language": {"type": "string", "enum": ["en", "fa"]},
+                    },
+                    "required": ["query"],
+                    "additionalProperties": False,
+                },
+                handler=self._search_faq,
+            ),
+            ToolSpec(
+                name="create_support_ticket",
+                description=(
+                    "Create a support ticket for the human team (complaint, unanswerable question, "
+                    "human handoff). Returns a SUP tracking code to give the customer."
+                ),
+                parameters={
+                    "type": "object",
+                    "properties": {
+                        "subject": {"type": "string", "max_length": 200},
+                        "body": {"type": "string", "description": "Full customer message/request."},
+                        "language": {"type": "string", "enum": ["en", "fa"]},
+                        "priority": {"type": "string", "enum": ["low", "normal", "high", "urgent"]},
+                        "category": {
+                            "type": "string",
+                            "enum": ["booking", "question", "complaint", "feedback", "other"],
+                        },
+                    },
+                    "required": ["subject", "body"],
+                    "additionalProperties": False,
+                },
+                handler=self._create_support_ticket,
+            ),
+            ToolSpec(
+                name="get_support_ticket",
+                description=(
+                    "Status check for an existing support ticket by its SUP tracking code. "
+                    "Returns status only — no internal notes."
+                ),
+                parameters={
+                    "type": "object",
+                    "properties": {"tracking_code": {"type": "string"}},
+                    "required": ["tracking_code"],
+                    "additionalProperties": False,
+                },
+                handler=self._get_support_ticket,
+            ),
         ]
 
     # -------------------------------------------------------------- handlers
@@ -559,4 +633,53 @@ class BookingToolRegistry:
                 "slot_interval_minutes": settings_row.slot_interval_minutes,
                 "default_duration_minutes": settings_row.default_duration_minutes,
             },
+        }
+
+    # ------------------------------------------------------- support tools --
+    def _search_faq(self, args: dict[str, Any]) -> dict[str, Any]:
+        data = SearchFAQArgs(**args)
+        from app.ai.faq import search_faq
+
+        match = search_faq(data.query, language=data.language, registry=self)
+        if match is None:
+            return {"ok": True, "found": False, "answer": None,
+                    "message": "no FAQ entry matched — do not invent an answer; offer a support ticket"}
+        return {"ok": True, "found": True, **match}
+
+    def _create_support_ticket(self, args: dict[str, Any]) -> dict[str, Any]:
+        data = CreateSupportTicketArgs(**args)
+        from app.models.support import TicketCategory, TicketPriority
+        from app.schemas.support import TicketCreate
+        from app.services.support import SupportService
+
+        body = data.body.strip()
+        ticket = SupportService(self.db, self.business).create_ticket(
+            TicketCreate(
+                subject=(data.subject.strip() or body[:80])[:200],
+                body=body,
+                language=data.language or "en",
+                priority=data.priority or TicketPriority.NORMAL,
+                category=data.category or TicketCategory.OTHER,
+                created_via="ai_assistant",
+            )
+        )
+        return {
+            "ok": True,
+            "ticket": {
+                "tracking_code": ticket.tracking_code,
+                "status": ticket.status,
+                "priority": ticket.priority,
+            },
+        }
+
+    def _get_support_ticket(self, args: dict[str, Any]) -> dict[str, Any]:
+        data = GetSupportTicketArgs(**args)
+        from app.services.support import SupportService
+
+        ticket = SupportService(self.db, self.business).get_by_tracking(data.tracking_code)
+        if ticket is None:
+            return {"ok": False, "error": {"code": "ticket_not_found", "message": "no ticket with that code"}}
+        return {
+            "ok": True,
+            "ticket": {"tracking_code": ticket.tracking_code, "status": ticket.status},
         }

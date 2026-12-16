@@ -23,7 +23,7 @@ from app.ai.orchestrator import (
 from app.ai.tools import BookingToolRegistry
 from app.core.config import Settings, get_settings
 from app.core.logging import get_logger
-from app.core.security import AppError, NotFoundError, ValidationError
+from app.core.security import NotFoundError, ValidationError
 from app.models import Business
 from app.voice.conversation import ConversationStore
 from app.voice.session_manager import SessionHandle, VoiceSessionManager
@@ -75,11 +75,15 @@ class VoiceEngine:
         """Create a VoiceSession + Conversation row and return client setup."""
         requested_mode = (mode or ("demo" if self.demo_mode else "live")).lower()
         if requested_mode == "live" and not self.settings.live_voice_available:
-            raise ValidationError(
-                "live voice mode requires provider credentials (VOXBOOKING_OPENAI_API_KEY "
-                "or LiveKit configuration); use mode='demo'",
-                code="live_voice_not_configured",
-            )
+            # env credentials absent — database-stored provider slots may still exist.
+            from app.ai.providers import get_provider_manager
+
+            if not get_provider_manager(self.settings).usable_slots(db):
+                raise ValidationError(
+                    "live voice mode requires provider credentials (environment keys or "
+                    "AI Providers configured in Settings); use mode='demo'",
+                    code="live_voice_not_configured",
+                )
         if requested_mode not in ("demo", "live"):
             raise ValidationError(f"unknown voice mode: {requested_mode}", code="invalid_mode")
 
@@ -142,7 +146,7 @@ class VoiceEngine:
     def greeting(self, db: Session, session_id: str) -> TurnResult:
         handle = self.sessions.require(session_id)
         ctx, registry = self._build_context(db, handle)
-        orchestrator = self._resolve_orchestrator(handle.mode, registry)
+        orchestrator = self._resolve_orchestrator(handle.mode, registry, db=db)
         result = orchestrator.greeting(ctx)
         self._persist_turn(db, handle, ctx, result, user_text=None)
         return result
@@ -161,16 +165,18 @@ class VoiceEngine:
         logger.info("voice turn #%s session=%s", turn_number, session_id)
 
         ctx, registry = self._build_context(db, handle)
-        orchestrator = self._resolve_orchestrator(handle.mode, registry)
+        orchestrator = self._resolve_orchestrator(handle.mode, registry, db=db)
         try:
             result = orchestrator.handle_turn(ctx, text)
         except LLMError as exc:
-            # Honest failure: report it, never fake a reply.
-            logger.error("LLM turn failed: %s", exc)
-            raise AppError(
-                "AI provider is temporarily unavailable. Please try again shortly.",
-                code="ai_provider_error",
-            ) from exc
+            # Every configured provider failed → degrade honestly to the
+            # deterministic offline engine for this turn. The customer still
+            # gets real booking/FAQ/ticket support instead of an error.
+            logger.error("all AI providers failed this turn (%s) — switching to offline mode", exc)
+            fallback = DemoOrchestrator(registry=registry, settings=self.settings)
+            result = fallback.handle_turn(ctx, text)
+            result.mode = "offline"
+            result.provider = "builtin"
         self._persist_turn(db, handle, ctx, result, user_text=text)
         return result
 
@@ -221,12 +227,23 @@ class VoiceEngine:
             settings_row=settings_row,
             dialog_state=handle.dialog_state,
             history=history,
+            locale=handle.locale,
         )
         return ctx, registry
 
-    def _resolve_orchestrator(self, mode: str, registry: BookingToolRegistry):
-        if mode == "live" and not self.settings.demo_mode:
-            return LLMOrchestrator(settings=self.settings, registry=registry)
+    def _resolve_orchestrator(self, mode: str, registry: BookingToolRegistry, *, db: Session | None = None):
+        if mode == "live":
+            from app.services.system_settings import force_offline
+
+            if db is not None and not force_offline(db):
+                from app.ai.providers import FailoverChatClient, get_provider_manager
+
+                client = FailoverChatClient(db, get_provider_manager(self.settings))
+                if client.probe():
+                    return LLMOrchestrator(settings=self.settings, registry=registry, client=client)
+                logger.info("live mode requested but no usable provider slot — offline brain will answer")
+            elif db is None and not self.settings.demo_mode:
+                return LLMOrchestrator(settings=self.settings, registry=registry)
         return DemoOrchestrator(registry=registry, settings=self.settings)
 
     def _persist_turn(

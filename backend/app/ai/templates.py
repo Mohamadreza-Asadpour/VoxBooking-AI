@@ -88,6 +88,23 @@ EN_TEXT: dict[str, str] = {
     "policy_horizon": "Advance booking",
     "policy_cancel": "Free cancellation up to",
     "day_names": "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday",
+    # --- support tickets & honest unknowns (offline + shared) ---
+    "support_ask": (
+        "I'm sorry — I don't have reliable information about that right now. "
+        "I can send your question to our support team for review. Shall I do that?"
+    ),
+    "support_confirm": ("Got it. I'll create a ticket with this message: \"{message}\". Shall I send it?"),
+    "support_confirmed": (
+        "Your request has been sent to our support team.\n"
+        "Tracking number: {tracking_code}\n"
+        "The team will review your request — please keep this number for follow-up. Anything else?"
+    ),
+    "support_denied": "No problem, we'll leave it for now. Is there anything else I can help with?",
+    "support_failed": ("I couldn't create the ticket right now — please try again in a moment or contact us directly."),
+    "ticket_ask_reference": "I can look that up. What's the ticket tracking number (it starts with SUP)?",
+    "ticket_not_found": "I couldn't find a ticket with number {tracking_code}. Could you double-check it?",
+    "ticket_status": "Ticket {tracking_code} is currently \"{status}\". Anything else you'd like to know?",
+    "ask_human": "Sure — connecting you with our team. Could you briefly describe what you need help with?",
 }
 
 FA_TEXT: dict[str, str] = {
@@ -155,6 +172,23 @@ FA_TEXT: dict[str, str] = {
     "policy_horizon": "رزرو تا",
     "policy_cancel": "لغو رایگان تا",
     "day_names": "دوشنبه,سه‌شنبه,چهارشنبه,پنجشنبه,جمعه,شنبه,یکشنبه",
+    # --- support tickets & honest unknowns (offline + shared) ---
+    "support_ask": (
+        "متأسفم، در حال حاضر اطلاعات دقیقی درباره این موضوع ندارم. "
+        "می‌تونم درخواستتون رو برای بررسی به پشتیبانی ارسال کنم. انجام بدم؟"
+    ),
+    "support_confirm": "خیلی خب. این پیام را ثبت می‌کنم: «{message}». برای پشتیبانی بفرستم؟",
+    "support_confirmed": (
+        "درخواست شما با موفقیت برای پشتیبانی ارسال شد.\n"
+        "شماره پیگیری: {tracking_code}\n"
+        "تیم پشتیبانی درخواست شما رو بررسی می‌کنه. لطفاً این شماره رو برای پیگیری نگه دارید. کار دیگری هم بود در خدمتم."
+    ),
+    "support_denied": "موردی نیست، فعلاً بی‌خیال. کار دیگری می‌توانم انجام دهم؟",
+    "support_failed": "در این لحظه ثبت تیکت انجام نشد — لطفاً کمی بعد دوباره تلاش کنید یا مستقیم تماس بگیرید.",
+    "ticket_ask_reference": "حتماً. شماره پیگیری تیکت را بفرمایید (با SUP شروع می‌شود).",
+    "ticket_not_found": "تیکتی با شمارهٔ {tracking_code} پیدا نکردم. لطفاً شماره را بررسی کنید.",
+    "ticket_status": "تیکت {tracking_code} در وضعیت «{status}» است. چیز دیگری لازم دارید؟",
+    "ask_human": "حتماً — شما را به کارشناسان می‌رسانم. لطفاً کوتاه بگویید چه کمکی لازم دارید؟",
 }
 
 __all__ = ["EN_TEXT", "FA_TEXT"]

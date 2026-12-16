@@ -8,7 +8,7 @@ skip audio gracefully rather than faking it.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import ClassVar, Protocol
 
 import httpx
 
@@ -49,12 +49,19 @@ class TTSProvider(Protocol):
         speed: float = 1.0,
     ) -> SpeechResult: ...
 
+    def supports_language(self, language: str | None) -> bool:
+        """Honest capability check — callers skip audio instead of faking it."""
+        ...
+
 
 class ElevenLabsTTSProvider:
     """ElevenLabs text-to-speech (supports multilingual v2/turbo models)."""
 
     name = "elevenlabs"
     DEFAULT_VOICE = "EXAVITQu4vr4xnSDxMaL"  # "Sarah" — pleasant neutral voice
+    # eleven_turbo_v2_5 / multilingual_v2 cover Persian; voices are tuned per
+    # language at synth time by the model itself.
+    SUPPORTED_LANGUAGES: ClassVar[set[str]] = {"en", "fa"}
 
     def __init__(
         self,
@@ -67,6 +74,11 @@ class ElevenLabsTTSProvider:
         self.voice_id = voice_id or self.DEFAULT_VOICE
         self.model_id = model_id
         self.configured = bool(api_key)
+
+    def supports_language(self, language: str | None) -> bool:
+        if not language:
+            return True
+        return language.split("-", 1)[0].lower() in self.SUPPORTED_LANGUAGES
 
     def synthesize(
         self,
@@ -106,6 +118,7 @@ class OpenAITTSProvider:
 
     name = "openai"
     DEFAULT_VOICE = "shimmer"
+    SUPPORTED_LANGUAGES: ClassVar[set[str]] = {"en", "fa"}
 
     def __init__(
         self,
@@ -120,6 +133,11 @@ class OpenAITTSProvider:
         self.voice_id = voice_id or self.DEFAULT_VOICE
         self.base_url = base_url.rstrip("/")
         self.configured = bool(api_key)
+
+    def supports_language(self, language: str | None) -> bool:
+        if not language:
+            return True
+        return language.split("-", 1)[0].lower() in self.SUPPORTED_LANGUAGES
 
     def synthesize(
         self,

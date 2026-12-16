@@ -12,12 +12,15 @@ services — regardless of which brain answers.
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from app.ai import nlu
+from app.ai.faq import search_faq
 from app.ai.llm import LLMError, OpenAIChatClient
 from app.ai.templates import EN_TEXT, FA_TEXT
 from app.ai.tools import BookingToolRegistry
@@ -62,10 +65,18 @@ class TurnContext:
     settings_row: BusinessSettings
     dialog_state: dict = field(default_factory=dict)
     history: list[dict] = field(default_factory=list)
+    locale: str | None = None  # session-requested language (en|fa), may be None
 
     @property
     def tz(self) -> ZoneInfo:
         return ZoneInfo(self.business.timezone)
+
+    @property
+    def greeting_language(self) -> str:
+        """Language the conversation should start in."""
+        if self.locale in ("en", "fa"):
+            return self.locale
+        return self.settings_row.default_language
 
 
 @dataclass
@@ -77,6 +88,10 @@ class TurnResult:
     outcome_hint: str | None = None
     customer_updates: dict | None = None
     state: str = "idle"
+    # How this answer was produced: "online" (primary provider), "backup"
+    # (secondary/tertiary provider) or "offline" (deterministic local engine).
+    mode: str = "offline"
+    provider: str | None = None
 
 
 class ConversationOrchestrator:
@@ -131,11 +146,13 @@ def fmt_slots(slots: list[dict], language: str, limit: int = 6) -> str:
 # Demo orchestrator
 # ---------------------------------------------------------------------------
 class DemoOrchestrator(ConversationOrchestrator):
-    """Deterministic bilingual booking state machine.
+    """Deterministic bilingual booking state machine = the Offline Mode brain.
 
     Talks only through the tool registry — availability checks, booking
     creation, updates and cancellations all hit real services, and the caller
-    can audit every tool event.
+    can audit every tool event. Used when no provider is configured (or after
+    every configured provider failed): the customer still gets real bookings,
+    real FAQs and honest "I don't know" answers instead of an error page.
     """
 
     mode = "demo"
@@ -150,7 +167,7 @@ class DemoOrchestrator(ConversationOrchestrator):
         return FA_TEXT if language == "fa" else EN_TEXT
 
     def greeting(self, ctx: TurnContext) -> TurnResult:
-        language = ctx.settings_row.default_language
+        language = ctx.greeting_language
         text = self._t(language)["greeting"].format(
             assistant=ctx.settings_row.assistant_name, business=ctx.business.name
         )
@@ -169,6 +186,8 @@ class DemoOrchestrator(ConversationOrchestrator):
             "booking_collect": self._from_booking_collect,
             "booking_confirm": self._from_booking_confirm,
             "booking_alternatives": self._from_alternatives,
+            "support_offer": self._from_support_offer,
+            "support_confirm": self._from_support_confirm,
             "modify_find": self._from_modify_find,
             "modify_collect": self._from_modify_collect,
             "modify_confirm": self._from_modify_confirm,
@@ -188,8 +207,18 @@ class DemoOrchestrator(ConversationOrchestrator):
         t = self._t(language)
         intent = nlu.detect_intent(text, language)
 
+        tracking = _extract_ticket_code(text)
+        if tracking:
+            return self._ticket_status(ctx, tracking, language)
+
         if intent == "booking":
             return self._start_booking(ctx, text, language)
+        if intent == "support":
+            ctx.dialog_state["stage"] = "support_offer"
+            ctx.dialog_state["support_topic"] = text
+            return TurnResult(text=t["ask_human"] if _wants_human(text) else t["support_confirm"].format(message=text))
+        if intent == "ticket":
+            return TurnResult(text=t["ticket_ask_reference"])
         if intent == "modify":
             ctx.dialog_state["stage"] = "modify_find"
             return TurnResult(text=t["modify_ask_reference"])
@@ -219,7 +248,71 @@ class DemoOrchestrator(ConversationOrchestrator):
             return TurnResult(
                 text=t["greeting"].format(assistant=ctx.settings_row.assistant_name, business=ctx.business.name)
             )
-        return TurnResult(text=t["fallback"].format(assistant=ctx.settings_row.assistant_name))
+        # FAQ knowledge base — grounded answers only.
+        faq = search_faq(text, language=language, registry=self.registry)
+        if faq:
+            return TurnResult(text=faq["answer"])
+        # Honest unknown: offer the support ticket path, never invent facts.
+        ctx.dialog_state["stage"] = "support_offer"
+        ctx.dialog_state["support_topic"] = text
+        return TurnResult(text=t["support_ask"])
+
+    # ------------------------------------------------------ support / tickets
+    def _from_support_offer(self, ctx: TurnContext, text: str, language: str) -> TurnResult:
+        t = self._t(language)
+        # Only a short, explicit "no" declines; a sentence that merely contains
+        # a deny-word is treated as the ticket message itself.
+        if nlu.is_denied_word(text, language) and not nlu.is_confirmed_word(text, language) and len(text.split()) <= 3:
+            ctx.dialog_state["stage"] = "idle"
+            return TurnResult(text=t["support_denied"])
+        message = (
+            text.strip() if not nlu.is_bare_confirmation(text, language) else ctx.dialog_state.get("support_topic", "")
+        )
+        message = message or ctx.dialog_state.get("support_topic", "")
+        if not message:
+            return TurnResult(text=t["ask_human"])
+        ctx.dialog_state["support_message"] = message
+        ctx.dialog_state["stage"] = "support_confirm"
+        return TurnResult(text=t["support_confirm"].format(message=message[:160]))
+
+    def _from_support_confirm(self, ctx: TurnContext, text: str, language: str) -> TurnResult:
+        t = self._t(language)
+        if nlu.is_denied_word(text, language) and not nlu.is_confirmed_word(text, language) and len(text.split()) <= 3:
+            ctx.dialog_state["stage"] = "idle"
+            return TurnResult(text=t["support_denied"])
+        if not nlu.is_bare_confirmation(text, language):
+            # Customer refined the message instead of confirming.
+            ctx.dialog_state["support_message"] = text.strip()
+            return TurnResult(text=t["support_confirm"].format(message=text.strip()[:160]))
+        message = ctx.dialog_state.get("support_message") or ctx.dialog_state.get("support_topic") or text
+        result = self.registry.execute(
+            "create_support_ticket",
+            {
+                "subject": message[:120],
+                "body": message,
+                "language": language,
+            },
+        )
+        ctx.dialog_state["stage"] = "idle"
+        if not result.get("ok"):
+            logger.warning("offline ticket creation failed: %s", result.get("error"))
+            return TurnResult(text=t["support_failed"])
+        tracking = result["ticket"]["tracking_code"]
+        ctx.dialog_state["last_ticket"] = tracking
+        return TurnResult(
+            text=t["support_confirmed"].format(tracking_code=tracking),
+            outcome_hint="support_ticket_created",
+        )
+
+    def _ticket_status(self, ctx: TurnContext, tracking: str, language: str) -> TurnResult:
+        t = self._t(language)
+        result = self.registry.execute("get_support_ticket", {"tracking_code": tracking})
+        ctx.dialog_state["stage"] = "idle"
+        if not result.get("ok"):
+            return TurnResult(text=t["ticket_not_found"].format(tracking_code=tracking))
+        raw_status = (result["ticket"]["status"] or "").replace("_", " ")
+        status = _STATUS_LABELS_FA.get(result["ticket"]["status"], raw_status) if language == "fa" else raw_status
+        return TurnResult(text=t["ticket_status"].format(tracking_code=tracking, status=status))
 
     # ------------------------------------------------------ booking helpers
     def _start_booking(self, ctx: TurnContext, text: str, language: str) -> TurnResult:
@@ -276,6 +369,9 @@ class DemoOrchestrator(ConversationOrchestrator):
 
         if "name" not in booking:
             # Waiting for the customer's name (contact may arrive in one breath).
+            # A bare yes/no is an answer to "shall I continue?", not a name.
+            if nlu.is_denied_word(text, language) or nlu.is_confirmed_word(text, language):
+                return TurnResult(text=t["ask_name_again"])
             name = details.get("name") or nlu.parse_name(text)
             if name:
                 booking["name"] = name
@@ -286,8 +382,14 @@ class DemoOrchestrator(ConversationOrchestrator):
                 if booking.get("phone") or booking.get("email"):
                     return self._present_summary(ctx, language)
                 return TurnResult(text=t["ask_contact"])
-            if nlu.is_denied_word(text, language) or nlu.is_confirmed_word(text, language):
-                return TurnResult(text=t["ask_name_again"])
+            # No name in this utterance — but never discard factual details
+            # the customer may have answered instead (date / time / party).
+            for key in ("party_size", "date", "time"):
+                if details.get(key) is not None:
+                    booking[key] = details[key]
+            missing = self._missing_fields(booking)
+            if missing and missing[0] in ("party_size", "date", "time"):
+                return TurnResult(text=t[f"ask_{missing[0]}"])
             return TurnResult(text=t["ask_name_retry"])
 
         if "phone" not in booking and "email" not in booking:
@@ -697,7 +799,7 @@ class LLMOrchestrator(ConversationOrchestrator):
         self.client = client or OpenAIChatClient(settings=settings)
 
     def greeting(self, ctx: TurnContext) -> TurnResult:
-        language = ctx.settings_row.default_language
+        language = ctx.greeting_language
         text = (FA_TEXT if language == "fa" else EN_TEXT)["greeting"].format(
             assistant=ctx.settings_row.assistant_name, business=ctx.business.name
         )
@@ -717,15 +819,21 @@ class LLMOrchestrator(ConversationOrchestrator):
             "Persian, and in English when they write English. Never mix languages.\n"
             "2. Use the provided tools for ALL availability, booking, modification and "
             "cancellation actions. Never invent availability, prices or booking references.\n"
-            "3. Collect missing details step by step: date, time, party size, name, then "
+            "3. Before answering any informational question (hours, location, contact, policy), "
+            "call search_faq. If it returns found=false, say honestly that you don't have that "
+            "information and offer to send the question to the support team via "
+            "create_support_ticket. Never invent facts.\n"
+            "4. If the customer asks for a human, complains, or wants an unanswerable thing "
+            "recorded, call create_support_ticket and give them the SUP tracking code.\n"
+            "5. Collect missing booking details step by step: date, time, party size, name, then "
             "phone or email. Ask one question at a time.\n"
-            "4. For create_reservation, update_reservation and cancel_reservation: set "
+            "6. For create_reservation, update_reservation and cancel_reservation: set "
             "'confirmed' to true ONLY after the customer explicitly agrees to the exact "
             "details you read back to them.\n"
-            "5. Never claim a booking succeeded unless the tool returned ok=true. Read the "
+            "7. Never claim a booking succeeded unless the tool returned ok=true. Read the "
             "booking reference from the tool result.\n"
-            "6. Keep spoken-style replies short (1–3 sentences), warm and professional.\n"
-            f"7. Current customer language: {language}.\n"
+            "8. Keep spoken-style replies short (1–3 sentences), warm and professional.\n"
+            f"9. Current customer language: {language}.\n"
         )
 
     def handle_turn(self, ctx: TurnContext, user_text: str) -> TurnResult:
@@ -790,31 +898,62 @@ class LLMOrchestrator(ConversationOrchestrator):
                 "cancel": "booking_cancelled",
             }.get(last.get("action"))
         self.registry.clear_events()
+        client_mode = getattr(self.client, "last_mode", "online")
+        client_provider = getattr(self.client, "last_provider", None) or self.provider
+        client_slot = getattr(self.client, "last_slot", None)
+        provider_label = f"{client_provider}:{client_slot}" if client_slot else client_provider
         return TurnResult(
             text=final_text.strip(),
             language=language,
             tool_events=tool_events,
             booking_updates=booking_updates,
             outcome_hint=outcome_hint,
+            mode=client_mode if client_mode in ("online", "backup") else "online",
+            provider=provider_label,
         )
 
 
 # ---------------------------------------------------------------------------
 # Shared helpers
 # ---------------------------------------------------------------------------
-def _dumps(value: Any) -> str:
-    import json
+_STATUS_LABELS_FA = {
+    "new": "جدید",
+    "open": "باز",
+    "in_progress": "در حال بررسی",
+    "waiting_customer": "در انتظار پاسخ شما",
+    "resolved": "حل شد",
+    "closed": "بسته شد",
+}
 
+
+def _dumps(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, default=str)
 
 
 def _extract_reference(text: str) -> str | None:
-    import re
-
     match = re.search(r"\bVX[-\s]?([2-9A-Z]{6}|[2-9a-z]{6})\b", text.upper())
     if match:
         return f"VX-{match.group(1)}"
     return None
+
+
+def _extract_ticket_code(text: str) -> str | None:
+    """Match support ticket tracking codes, e.g. ``SUP-2026-7K92XQ``."""
+    match = re.search(r"\bSUP[-\s]?(20\d{2})[-\s]?([2-9A-Z]{6})\b", text.upper())
+    if match:
+        return f"SUP-{match.group(1)}-{match.group(2)}"
+    return None
+
+
+_HUMAN_WORDS = (
+    "human", "operator", "agent", "manager", "someone", "person",
+    "انسان", "اپراتور", "کارشناس", "مدیر", "مسئول",
+)
+
+
+def _wants_human(text: str) -> bool:
+    lowered = text.lower()
+    return any(word in lowered for word in _HUMAN_WORDS)
 
 
 def _iso_date(iso: str, language: str) -> str:

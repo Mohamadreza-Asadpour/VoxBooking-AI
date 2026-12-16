@@ -48,6 +48,8 @@ class Settings(BaseSettings):
 
     # ------------------------------------------------------------ security --
     admin_api_token: str | None = None
+    agent_api_token: str | None = None
+    secret_encryption_key: str | None = None
     rate_limit_enabled: bool = True
     rate_limit_per_minute: int = 120
     redis_url: str | None = None
@@ -62,6 +64,16 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-4o-mini"
     openai_realtime_model: str = "gpt-4o-realtime-preview"
     openai_base_url: str = "https://api.openai.com/v1"
+
+    # Groq — OpenAI-compatible LLM inference. Groq provides the *LLM* part of
+    # the stack only; STT (whisper-large-v3) is also available on Groq, but
+    # Groq TTS (playai) is English-only — Persian TTS needs ElevenLabs/OpenAI.
+    groq_api_key: str | None = None
+    groq_api_key_secondary: str | None = None
+    groq_api_key_tertiary: str | None = None
+    groq_model: str = "llama-3.3-70b-versatile"
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_stt_model: str = "whisper-large-v3"
 
     elevenlabs_api_key: str | None = None
     elevenlabs_voice_id: str | None = None
@@ -92,17 +104,22 @@ class Settings(BaseSettings):
 
     @property
     def demo_mode(self) -> bool:
-        """True when no conversational AI provider is configured.
+        """True when no conversational AI provider is configured via env.
 
-        Demo Mode is an *honest* state: booking, CRM and analytics run on the
-        real backend, but the assistant brain is the deterministic built-in
-        orchestrator instead of an external LLM, and no TTS/STT audio flows.
+        Database-stored provider slots (Settings → AI Providers) are resolved
+        at runtime by the ProviderManager; this property only reflects env
+        credentials so startup logging stays cheap.
         """
-        return not self.openai_api_key
+        groq_keys = (self.groq_api_key, self.groq_api_key_secondary, self.groq_api_key_tertiary)
+        return not (self.openai_api_key or any(groq_keys))
 
     @property
     def live_voice_available(self) -> bool:
-        return bool(self.openai_api_key or (self.livekit_url and self.livekit_api_key))
+        return bool(
+            self.openai_api_key
+            or self.groq_api_key
+            or (self.livekit_url and self.livekit_api_key)
+        )
 
     @property
     def tts_provider_name(self) -> str | None:

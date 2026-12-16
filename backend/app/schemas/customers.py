@@ -11,6 +11,26 @@ from app.schemas.common import ORMModel
 from app.schemas.reservations import ReservationRead
 
 
+def normalize_phone(value: str) -> str | None:
+    """Normalise international/mobile numbers; returns None when invalid.
+
+    Accepts Persian/Arabic digits, spaces, dashes and parentheses; keeps a
+    leading ``+``. A bare Iranian mobile without the leading zero
+    (9xxxxxxxxx) gets one added.
+    """
+    table = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+    cleaned = (value or "").translate(table).strip()
+    if not cleaned:
+        return None
+    plus = cleaned.startswith("+")
+    digits = "".join(ch for ch in cleaned if ch.isdigit())
+    if not 7 <= len(digits) <= 15:
+        return None
+    if not plus and len(digits) == 10 and digits.startswith("9"):
+        digits = "0" + digits
+    return ("+" if plus else "") + digits
+
+
 class CustomerCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     phone: str | None = Field(default=None, max_length=40)

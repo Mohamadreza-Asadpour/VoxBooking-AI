@@ -105,6 +105,64 @@
         </div>
       </div>
 
+      <!-- ==================================================== AI providers == -->
+      <div class="card mt-2">
+        <div class="card-title"><i data-lucide="key-round"></i><span id="ai-prov-title">AI Providers — Groq API Keys &amp; Failover</span></div>
+        <p class="muted small" id="ai-prov-sub">
+          Three priority slots with automatic failover (primary → secondary → tertiary). Keys are encrypted
+          server-side (Fernet) and never exposed to this page — only masked previews are shown. If all slots
+          fail, the offline engine takes over automatically.
+        </p>
+        <div id="provider-slots"></div>
+      </div>
+
+      <!-- ============================================== chatbot / offline == -->
+      <div class="grid-2 mt-2">
+        <div class="card">
+          <div class="card-title"><i data-lucide="message-square-heart"></i><span id="chatbot-set-title">Chatbot Settings</span></div>
+          <div class="field" style="display:flex;align-items:center;gap:10px">
+            <input type="checkbox" id="cb-enabled"> <label for="cb-enabled" id="cb-enabled-label" style="margin:0">Enable the floating chatbot</label>
+          </div>
+          <div class="field" style="display:flex;align-items:center;gap:10px">
+            <input type="checkbox" id="cb-registration"> <label for="cb-registration" id="cb-reg-label" style="margin:0">Require registration (name, mobile, email)</label>
+          </div>
+          <div class="form-row">
+            <div class="field"><label id="cb-lang-label">Chatbot language</label>
+              <select class="select" id="cb-language"><option value="en">English</option><option value="fa">فارسی</option></select>
+            </div>
+            <div class="field"><label id="cb-support-label">Human handoff / support</label>
+              <select class="select" id="cb-support"><option value="true">On</option><option value="false">Off</option></select>
+            </div>
+          </div>
+          <div class="field"><label id="cb-welcome-label">Welcome message override (optional)</label>
+            <textarea class="textarea" id="cb-welcome" placeholder="Leave empty for the built-in greeting"></textarea></div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title"><i data-lucide="cloud-off"></i><span id="offline-set-title">Offline Mode</span></div>
+            <div class="field" style="display:flex;align-items:center;gap:10px">
+              <input type="checkbox" id="of-force"> <label for="of-force" id="of-force-label" style="margin:0">Force offline mode (skip all live providers)</label>
+            </div>
+            <p class="muted small">
+              Offline mode keeps real booking, FAQ answers and support tickets available without any external
+              AI provider — it never invents facts it does not have.
+            </p>
+          </div>
+          <div class="card mt-2">
+            <div class="card-title"><i data-lucide="shield-check"></i><span id="security-set-title">Security</span></div>
+            <div class="form-row">
+              <div class="field"><label id="retention-label">Conversation retention (days)</label>
+                <input class="input" id="sec-retention" type="number" min="1" max="3650"></div>
+              <div class="field"><label id="audit-label">Audit log</label>
+                <select class="select" id="sec-audit"><option value="true">On</option><option value="false">Off</option></select></div>
+            </div>
+            <button class="btn btn-sm" id="audit-view-btn"><i data-lucide="scroll-text"></i><span id="audit-view-label">View recent audit events</span></button>
+            <div id="audit-list" class="mt-1"></div>
+          </div>
+        </div>
+      </div>
+
     </div>
   </div>
 

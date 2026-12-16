@@ -154,3 +154,17 @@ def new_booking_reference() -> str:
     alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
     body = "".join(secrets.choice(alphabet) for _ in range(6))
     return f"VX-{body}"
+
+
+def new_ticket_tracking_code(year: int | None = None) -> str:
+    """Support ticket tracking number, e.g. ``SUP-2026-7K92XQ``.
+
+    Uniqueness is enforced by a DB unique constraint; callers retry on the
+    (extremely unlikely) collision.
+    """
+    from datetime import datetime, timezone
+
+    year = year or datetime.now(timezone.utc).year
+    alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+    body = "".join(secrets.choice(alphabet) for _ in range(6))
+    return f"SUP-{year}-{body}"

@@ -18,6 +18,7 @@
       "nav.assistant": "Assistant Studio",
       "nav.reservations": "Reservations",
       "nav.customers": "Customers CRM",
+      "nav.support": "Support Tickets",
       "nav.analytics": "Analytics",
       "nav.settings": "Settings",
       "nav.landing": "Home",
@@ -171,6 +172,7 @@
       "nav.assistant": "استودیوی دستیار",
       "nav.reservations": "رزروها",
       "nav.customers": "مدیریت مشتریان",
+      "nav.support": "تیکت‌های پشتیبانی",
       "nav.analytics": "تحلیل مکالمات",
       "nav.settings": "تنظیمات",
       "nav.landing": "خانه",
@@ -485,6 +487,7 @@
     { group: "nav.group.intelligence", href: "assistant.html", icon: "audio-lines", key: "nav.assistant", page: "assistant" },
     { group: "nav.group.operations", href: "reservations.html", icon: "calendar-check", key: "nav.reservations", page: "reservations" },
     { group: "nav.group.operations", href: "customers.html", icon: "users", key: "nav.customers", page: "customers" },
+    { group: "nav.group.operations", href: "support.html", icon: "life-buoy", key: "nav.support", page: "support" },
     { group: "nav.group.intelligence", href: "analytics.html", icon: "chart-column", key: "nav.analytics", page: "analytics" },
     { group: "nav.group.operations", href: "settings.html", icon: "settings", key: "nav.settings", page: "settings" }
   ];

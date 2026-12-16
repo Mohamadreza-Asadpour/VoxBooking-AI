@@ -44,6 +44,36 @@ def dashboard_summary(db: Session = Depends(get_db)):
         }
         for row in summary["recent_conversations"]
     ]
+
+    # AI provider + operating-mode status (real, live data — never hardcoded).
+    from app.ai.providers import get_provider_manager
+    from app.services.support import SupportService
+    from app.services.system_settings import force_offline
+
+    try:
+        provider_report = get_provider_manager(settings).status_report(db)
+        summary["providers"] = {
+            "operating_mode": "offline" if force_offline(db) else provider_report["operating_mode"],
+            "active_slot": provider_report["active_slot"],
+            "active_provider": provider_report["active_provider"],
+            "active_model": provider_report["active_model"],
+            "slots": [
+                {
+                    "slot": slot["slot"],
+                    "enabled": slot["enabled"],
+                    "has_key": slot["has_stored_key"] or slot["has_env_key"],
+                    "masked_key": slot["masked_key"],
+                    "health_status": slot["health_status"],
+                    "last_error_code": slot["last_error_code"],
+                    "last_success_at": slot["last_success_at"],
+                }
+                for slot in provider_report["slots"]
+            ],
+        }
+    except Exception:  # pragma: no cover — status must never break the dashboard
+        summary["providers"] = {"operating_mode": "offline", "active_slot": None, "slots": []}
+
+    summary["support"] = SupportService(db, business).stats()
     return summary
 
 

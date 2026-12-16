@@ -107,6 +107,54 @@
     if (window.lucide) window.lucide.createIcons();
   }
 
+  function renderProviders(summary) {
+    var container = document.getElementById("providers-list");
+    if (!summary.providers) {
+      container.innerHTML = XB.emptyState("cpu",
+        XB.lang === "fa" ? "دسترس‌پذیر نیست" : "Not available",
+        XB.lang === "fa" ? "در حالت دمو وضعیت ارائه‌دهنده از بک‌اند نمی‌آید." : "Connect API mode for live provider status.");
+    } else {
+      var providers = summary.providers;
+      var mode = providers.operating_mode === "online"
+        ? (XB.lang === "fa" ? "آنلاین" : "Online")
+        : (XB.lang === "fa" ? "آفلاین" : "Offline");
+      var rows = (providers.slots || []).map(function (slot) {
+        return '<div class="list-row"><div class="row-main"><div class="row-title">' +
+          '<b class="mono">' + slot.slot + "</b> · " + (slot.has_key ? (slot.masked_key || "••••") : "no key") +
+          '<span class="muted small"> · ' + slot.health_status + "</span>" +
+          (slot.last_error_code ? '<span class="muted small" style="color:var(--red)"> · ' + slot.last_error_code + "</span>" : "") +
+          "</div></div>" +
+          '<span class="int-status ' + (slot.health_status === "healthy" ? "ok" : "off") + '">' +
+          (slot.enabled ? slot.health_status : "disabled") + "</span></div>";
+      }).join("");
+      container.innerHTML =
+        '<div class="list-row"><div class="row-main"><div class="row-title">' +
+        (XB.lang === "fa" ? "حالت عملکرد: " : "Operating mode: ") + "<b>" + mode + "</b>" +
+        (providers.active_slot ? ' <span class="muted small mono">(' + providers.active_slot + " · " + (providers.active_model || "") + ")</span>" : "") +
+        "</div></div></div>" + rows;
+    }
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  function renderSupport(summary) {
+    var container = document.getElementById("support-summary");
+    if (!summary.support) {
+      container.innerHTML = XB.emptyState("life-buoy",
+        XB.lang === "fa" ? "دسترس‌پذیر نیست" : "Not available",
+        XB.lang === "fa" ? "در حالت دمو تیکت واقعی وجود ندارد." : "Connect API mode for real tickets.");
+    } else {
+      var support = summary.support;
+      container.innerHTML =
+        '<div class="list-row"><div class="row-main"><div class="row-title">' +
+        (XB.lang === "fa" ? "باز: " : "Open: ") + "<b>" + XB.num(support.open) + "</b>" +
+        '<span class="muted small"> · ' + (XB.lang === "fa" ? "کل: " : "total: ") + XB.num(support.total) +
+        " · " + (XB.lang === "fa" ? "حل‌شده: " : "resolved: ") + XB.num(support.resolved) + "</span>" +
+        '</div></div><a href="support.html" class="btn btn-sm mt-1">' +
+        (XB.lang === "fa" ? "مدیریت تیکت‌ها" : "Open ticket desk") + "</a>";
+    }
+    if (window.lucide) window.lucide.createIcons();
+  }
+
   function load() {
     XB.api.dashboardSummary().then(function (summary) {
       renderStats(summary);
@@ -115,6 +163,8 @@
       renderUpcoming(summary);
       renderActivity(summary);
       renderConversations(summary);
+      renderProviders(summary);
+      renderSupport(summary);
       if (window.lucide) window.lucide.createIcons();
     }).catch(function (error) {
       document.getElementById("stat-grid").innerHTML = XB.errorState(error.message);

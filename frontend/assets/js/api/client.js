@@ -238,6 +238,72 @@
         return demoCall(function () { return window.XBDemo.integrationsStatus(); });
       }
       return http("GET", "/business/integrations");
+    },
+
+    /* --------------------------------------------------------- providers -- */
+    providersStatus: function () {
+      if (this.mode() === "demo") {
+        return demoCall(function () {
+          return { operating_mode: "offline", active_slot: null, active_provider: null, active_model: null,
+            slots: ["primary", "secondary", "tertiary"].map(function (slot) {
+              return { slot: slot, enabled: true, has_stored_key: false, has_env_key: false, masked_key: null,
+                health_status: "unknown", last_error_code: null, last_success_at: null, model: "llama-3.3-70b-versatile",
+                label: null, provider: "groq", base_url: "https://api.groq.com/openai/v1", consecutive_failures: 0,
+                cooldown_seconds_left: 0, total_requests: 0, total_failures: 0 };
+            }) };
+        });
+      }
+      return http("GET", "/providers/status");
+    },
+
+    providerSetKey: function (slot, payload) {
+      return http("PUT", "/providers/keys/" + encodeURIComponent(slot), payload);
+    },
+
+    providerUpdateSlot: function (slot, payload) {
+      return http("PATCH", "/providers/keys/" + encodeURIComponent(slot), payload);
+    },
+
+    providerDeleteKey: function (slot) {
+      return http("DELETE", "/providers/keys/" + encodeURIComponent(slot));
+    },
+
+    providerTest: function (slot, apiKey) {
+      return http("POST", "/providers/test", { slot: slot, api_key: apiKey || null });
+    },
+
+    /* ------------------------------------------------- system settings -- */
+    systemSettings: function () {
+      return http("GET", "/settings");
+    },
+
+    updateSystemSettings: function (updates) {
+      return http("PUT", "/settings", { updates: updates });
+    },
+
+    auditLog: function (limit) {
+      return http("GET", "/settings/audit", undefined, { limit: limit || 50 });
+    },
+
+    /* ------------------------------------------------------------ support -- */
+    supportTickets: function (filters) {
+      return http("GET", "/support/tickets", undefined, filters || {});
+    },
+
+    supportTicket: function (ticketId) {
+      return http("GET", "/support/tickets/id/" + encodeURIComponent(ticketId));
+    },
+
+    supportUpdateTicket: function (ticketId, payload) {
+      return http("PATCH", "/support/tickets/" + encodeURIComponent(ticketId), payload);
+    },
+
+    supportReplyTicket: function (ticketId, payload) {
+      return http("POST", "/support/tickets/" + encodeURIComponent(ticketId) + "/messages", payload);
+    },
+
+    supportStats: function () {
+      return http("GET", "/support/stats");
     }
   };
 
